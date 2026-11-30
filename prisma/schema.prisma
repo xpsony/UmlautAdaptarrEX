@@ -169,6 +169,12 @@ model Setting {
   // das Release ohne Titel-Parsing zuordnen können. Rein additiv. Default an -
   // Bestandsinstallationen bekommen per Migration `false`.
   renameAttachExternalIds Boolean @default(true)
+  // Also match items whose title ends in "(YYYY)" without that year. Sonarr
+  // keeps the year in its clean title, but many releases carry none, so they
+  // were not rewritten, Sonarr bound them by id and blocked the automatic
+  // import. Releases WITH a year stay under the year check. Default on, also
+  // for existing installs (deliberately no backfill to false).
+  renameMatchWithoutYear  Boolean @default(true)
 }
 
 // ── Arr Instances ─────────────────────────────────────────────────────────────

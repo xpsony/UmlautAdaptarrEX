@@ -51,8 +51,17 @@ Result     : Drei Haselnüsse für Aschenbrödel.1973.German.1080p.BluRay.x264-E
 
 Steps:
 
+0. **Year-less variations** (setting `renameMatchWithoutYear`, Settings -> Renaming, default on). When
+   `expectedTitle` ends in `(YYYY)`, every variation that ends in that same year also gets a copy without
+   it (`Harbor Lights 2025` -> `Harbor Lights`). Sonarr keeps the year in a series' clean title
+   (`harborlights2025`), but many releases carry none (`Harbor.Lights.S02E07...`), so before this they were
+   not rewritten and Sonarr bound them by id, which blocks the automatic import. A release that does carry
+   a year still goes through the year check, so a different year is refused. A release without any year
+   cannot be told apart from another library item with the same title and a different year. Only the item's
+   own year is cut: `Nightfall 2049` stays whole for an item from 2017.
 1. **Sort variations** longest-normalized-first so a more specific variation wins over a shorter ambiguous
-   one.
+   one. The year-less copies are shorter than their originals, so a release that carries the year is
+   matched exactly as before.
 2. **Skip the variation that equals `expectedTitle`.** If the release already carries the expected title,
    nothing needs to happen.
 3. **Prefix match** on `normalizeForComparison(original).startsWith(normalizeForComparison(variation))`.

@@ -30,6 +30,21 @@ describe("Renaming tab examples match the real rename output", () => {
     ).toBe(ex.on);
   });
 
+  it("renameMatchWithoutYear", () => {
+    const ex = RENAMING_EXAMPLES.renameMatchWithoutYear;
+    const item = {
+      expectedTitle: "Harbor Lights (2025)",
+      titleMatchVariations: ["Harbor Lights 2025"],
+      year: 2025,
+    };
+    expect(
+      renameForMoviesAndTv(ex.input, item, undefined, { matchWithoutYear: false }).rewrittenTitle,
+    ).toBe(ex.off);
+    expect(
+      renameForMoviesAndTv(ex.input, item, undefined, { matchWithoutYear: true }).rewrittenTitle,
+    ).toBe(ex.on);
+  });
+
   it("renameYearGuard", () => {
     const ex = RENAMING_EXAMPLES.renameYearGuard;
     const item = {
@@ -143,7 +158,7 @@ describe("Renaming tab examples match the real rename output", () => {
 
   it("covers every toggle", () => {
     // Guards against a new toggle being added without an example.
-    expect(Object.keys(RENAMING_EXAMPLES)).toHaveLength(6);
+    expect(Object.keys(RENAMING_EXAMPLES)).toHaveLength(7);
     for (const [name, ex] of Object.entries(RENAMING_EXAMPLES)) {
       expect(ex.input, name).toBeTruthy();
       // A before/after that shows the same thing twice teaches nothing.

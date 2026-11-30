@@ -605,6 +605,7 @@
       "exampleOn": "På",
       "exampleNotRenamed": "byter inte namn",
       "exampleNoteExternalIds": "Förkortat; attributen läggs till utöver det befintliga innehållet i <item>.",
+      "exampleNoteMatchWithoutYear": "För filmer byter bara releaser med säsongsmarkör namn: utan SxxExx eller år efter titeln avvisar kontrollen av tvetydiga prefix fortfarande.",
       "exampleNotePrefixGuard": "Med en säsongsmarkör (…Silberlicht.S01E01…) byter båda fallen namn - kontrollen gäller bara utan en sådan markör.",
       "exampleNoteLegacySuffix": "Det där ”016” var årtalet 2016 - snittet svalde den inledande 2:an.",
       "renameStripSpecialChars": {
@@ -616,6 +617,11 @@
         "label": "Bifoga externa id:n",
         "description": "Lägger till tvdbid / tmdbid / imdb som newznab-attribut på varje matchad release.",
         "hint": "Låter Sonarr och Radarr koppla en release utan att tolka titeln. Rent additivt: ett id som indexeraren redan skickat skrivs aldrig över, och id:n bifogas även när omskrivningen avvisades."
+      },
+      "renameMatchWithoutYear": {
+        "label": "Matcha även utan år",
+        "description": "För en serie eller film med \"(ÅÅÅÅ)\" i titeln skrivs även en release utan år om.",
+        "hint": "Sonarr behåller året i seriens rensade titel, men många releaser har inget (\"Harbor.Lights.S02E07…\"). Utan detta skrivs de inte om, Sonarr kopplar dem via id och blockerar den automatiska importen. En release som har ett år omfattas fortfarande av årskontrollen, så ett annat år skrivs aldrig om. Två objekt i biblioteket med samma titel men olika år kan förväxlas när releasen saknar år."
       },
       "renameYearGuard": {
         "label": "Årskontroll",

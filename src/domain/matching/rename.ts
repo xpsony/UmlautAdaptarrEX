@@ -60,6 +60,15 @@ export interface RenameOptions {
    * touched; the indexer's own suffix is passed through verbatim.
    */
   stripSpecialChars?: boolean;
+  /**
+   * For an item whose `expectedTitle` ends in "(YYYY)", also try each match
+   * variation without that trailing year. Sonarr's clean title for such a
+   * series includes the year, but many releases carry none ("Harbor.Lights.S02E07"),
+   * so without this they are not rewritten and Sonarr falls back to a match by
+   * id, which blocks the automatic import. A release that does carry a year is
+   * still held to the year check.
+   */
+  matchWithoutYear?: boolean;
 }
 
 const DEFAULT_RENAME_OPTIONS: Required<RenameOptions> = {
@@ -68,7 +77,32 @@ const DEFAULT_RENAME_OPTIONS: Required<RenameOptions> = {
   releaseTagGuard: true,
   legacySuffix: false,
   stripSpecialChars: false,
+  matchWithoutYear: false,
 };
+
+const EXPECTED_YEAR_RE = /\(((?:19|20)\d{2})\)\s*$/;
+
+/**
+ * The given variations with the item's own trailing year cut off, for the
+ * variations that end in it ("Harbor Lights 2025", "Harbor Lights (2025)"). Only the
+ * year the expected title carries is cut, so "Nightfall 2049" stays whole
+ * for an item released in 2017. Variations that already exist are not repeated.
+ */
+function yearlessVariations(expectedTitle: string, variations: string[]): string[] {
+  const year = EXPECTED_YEAR_RE.exec(expectedTitle)?.[1];
+  if (!year) return [];
+  const trailingYearRe = new RegExp(`[\\s._-]*\\(?${year}\\)?$`);
+  const known = new Set(variations);
+  const extra: string[] = [];
+  for (const variation of variations) {
+    if (!trailingYearRe.test(variation)) continue;
+    const stripped = variation.replace(trailingYearRe, "").trim();
+    if (!stripped || !LETTER_RE.test(stripped) || known.has(stripped)) continue;
+    known.add(stripped);
+    extra.push(stripped);
+  }
+  return extra;
+}
 
 // Characters that never appear in a scene release name and that Sonarr,
 // Radarr and most filesystems dislike. `:` is the one that actually shows up
@@ -146,7 +180,13 @@ export function renameForMoviesAndTv(
 ): RenameResult {
   const opts = { ...DEFAULT_RENAME_OPTIONS, ...options };
   const normalizedOriginal = normalizeForComparison(originalTitle, pack);
-  const variations = [...searchItem.titleMatchVariations].sort(
+  const allVariations = opts.matchWithoutYear
+    ? [
+        ...searchItem.titleMatchVariations,
+        ...yearlessVariations(searchItem.expectedTitle, searchItem.titleMatchVariations),
+      ]
+    : [...searchItem.titleMatchVariations];
+  const variations = allVariations.sort(
     (a, b) => normalizeForComparison(b, pack).length - normalizeForComparison(a, pack).length,
   );
 

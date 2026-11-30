@@ -50,6 +50,7 @@ export const RenamingSettingsSchema = SettingsUpdateSchema.pick({
   renameLegacySuffix: true,
   renameStripSpecialChars: true,
   renameAttachExternalIds: true,
+  renameMatchWithoutYear: true,
 });
 
 export type AdvancedFormInput = z.input<typeof AdvancedSettingsSchema>;
@@ -157,6 +158,7 @@ export type RenamingForm = UseFormReturn<RenamingFormInput, unknown, RenamingFor
 export const RENAMING_TOGGLES = [
   "renameStripSpecialChars",
   "renameAttachExternalIds",
+  "renameMatchWithoutYear",
   "renameYearGuard",
   "renamePrefixGuard",
   "renameReleaseTagGuard",
@@ -210,6 +212,13 @@ export const RENAMING_EXAMPLES: Record<RenamingToggle, RenamingExample> = {
       '  <newznab:attr name="imdb" value="7654322"/>\n' +
       "</item>",
     noteKey: "exampleNoteExternalIds",
+  },
+  renameMatchWithoutYear: {
+    input: "Harbor.Lights.S02E07.GERMAN.DL.1080p.WEB.h264-GRP",
+    item: "Harbor Lights (2025)",
+    off: null,
+    on: "Harbor.Lights.(2025).S02E07.GERMAN.DL.1080p.WEB.h264-GRP",
+    noteKey: "exampleNoteMatchWithoutYear",
   },
   renameYearGuard: {
     input: "Grand.Prix.2019.GERMAN.1080p.WEB-DL.x264-GRP",

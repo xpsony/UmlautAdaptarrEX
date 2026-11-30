@@ -81,6 +81,7 @@ async function getSettings(): Promise<unknown> {
       renameLegacySuffix: true,
       renameStripSpecialChars: true,
       renameAttachExternalIds: true,
+      renameMatchWithoutYear: true,
     },
   });
   if (!setting) return null;
