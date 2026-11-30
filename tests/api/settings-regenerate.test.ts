@@ -206,6 +206,7 @@ describe("PUT /api/admin/settings live-reload", () => {
       releaseTagGuard: false,
       legacySuffix: true,
       stripSpecialChars: true,
+      matchWithoutYear: true,
     });
     // attachExternalIds is read straight off the settings snapshot.
     expect(getAppState().settings.renameAttachExternalIds).toBe(true);

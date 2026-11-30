@@ -605,6 +605,7 @@
       "exampleOn": "Activé",
       "exampleNotRenamed": "n'est pas renommé",
       "exampleNoteExternalIds": "Version abrégée ; les attributs s'ajoutent au contenu existant de <item>.",
+      "exampleNoteMatchWithoutYear": "Pour les films, seule une release avec marqueur de saison est renommée : sans SxxExx ni année après le titre, le contrôle de préfixe ambigu refuse toujours.",
       "exampleNotePrefixGuard": "Avec un marqueur de saison (…Silberlicht.S01E01…) les deux cas sont renommés - le contrôle ne s'applique qu'en son absence.",
       "exampleNoteLegacySuffix": "Ce « 016 » était l'année 2016 - la coupe a avalé le 2 initial.",
       "renameStripSpecialChars": {
@@ -616,6 +617,11 @@
         "label": "Ajouter les identifiants externes",
         "description": "Ajoute tvdbid / tmdbid / imdb comme attribut newznab à chaque release associée.",
         "hint": "Permet à Sonarr et Radarr d'associer une release sans analyser son titre. Purement additif : un identifiant déjà fourni par l'indexeur n'est jamais écrasé, et les identifiants sont ajoutés même lorsque la réécriture a été refusée."
+      },
+      "renameMatchWithoutYear": {
+        "label": "Associer aussi sans l'année",
+        "description": "Pour une série ou un film dont le titre contient \"(AAAA)\", une release sans année est aussi réécrite.",
+        "hint": "Sonarr conserve l'année dans le titre nettoyé d'une série, mais beaucoup de releases n'en ont pas (\"Harbor.Lights.S02E07…\"). Sans cette option elles ne sont pas réécrites, Sonarr les associe par identifiant et bloque l'importation automatique. Une release qui porte une année reste soumise au contrôle de l'année, une autre année n'est donc jamais réécrite. Deux éléments de la bibliothèque au même titre mais d'années différentes peuvent être confondus lorsque la release n'a pas d'année."
       },
       "renameYearGuard": {
         "label": "Contrôle de l'année",

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.5.2 - 2026-11-30
+
+A patch release. Series with the year in their Sonarr title can now be renamed when the release has no year, which is what blocked the automatic import in [#162](https://github.com/xpsony/UmlautAdaptarrEX/issues/162). For music and audiobook libraries, releases could be renamed to the wrong album in two situations: when an album's title is the beginning of the artist's name, and when a title or author turned up inside a longer word. Both are fixed. Thanks to [@LuckyAid](https://github.com/LuckyAid) for the pull request and the fixes. The release also carries the weekly dependency updates. One database migration runs automatically on first start.
+
+### Improvements
+
+- **Releases without a year are renamed for series and films that carry the year in their title** ([#162](https://github.com/xpsony/UmlautAdaptarrEX/issues/162) - thanks [@Tom-Furrer](https://github.com/Tom-Furrer) for the report and the analysis). Sonarr keeps the year in the clean title of a series such as "Harbor Lights (2025)", so it expects `harborlights2025`. UmlautAdaptarrEX put the year into every match variation too, so a release like `Harbor.Lights.S02E07.GERMAN.DL.1080p.WEB.h264-GRP` was not matched and not rewritten. Sonarr then fell back to the TVDB id, and for non-interactive grabs that blocks the import with "release was matched to series by ID". The release is now rewritten to `Harbor.Lights.(2025).S02E07...`, which Sonarr parses as a title match.
+  - **New switch: Settings → Renaming → "Also match without the year", on by default, also on existing installations.** It affects only items whose title ends in `(YYYY)`. Switch it off to get the old behaviour back. The "Like the old Umlautadaptarr" preset switches it off, "Recommended values" switches it on.
+  - **A release that carries a different year is still refused** by the year check. What cannot be told apart is a release without any year when the library holds two series with the same title and different years.
+  - For films the ambiguous-prefix check still applies: without `SxxExx` or a year after the title, a film is not renamed.
+  - One database migration adds the setting. Nothing to do after the upgrade, and no re-sync is needed: the switch is read on every search.
+
+### Fixes
+
+- **A release is no longer renamed to an album just because the album title is the start of the artist's name** ([#160](https://github.com/xpsony/UmlautAdaptarrEX/issues/160) - thanks [@LuckyAid](https://github.com/LuckyAid) for the pull request and the fix). Music releases start with the artist, so an album "Vex" by "Vex Harbor" was found in every release of that artist: the lookup compared the title alone with the start of the release name, and "Vex Harbor - Another Album" began with "Vex". Audio releases are now looked up by artist followed by album ("vexharbor" + "vex"). Separately, a title occurrence that lies entirely inside a longer occurrence of the artist is skipped when the title is located in the release name. A title that only starts with the artist's name ("Vex Harbor - Vex Harbor Live") and a self-titled release ("Vex Harbor - Vex Harbor") are still found.
+- **Author and title only match as whole words** ([#168](https://github.com/xpsony/UmlautAdaptarrEX/issues/168) - thanks [@LuckyAid](https://github.com/LuckyAid) for the pull request and the fix). A short artist or title could be found in the middle of an unrelated word, so "Rage" matched in `Unity Klan - Outrageous`. The characters directly before and after a match in the original release name must now not be letters or digits. Spaces, `.`, `_`, `-` and punctuation count as boundaries. A match also has to start and end on a whole original character, so it cannot begin or end inside an expansion such as `ß` to `ss`, and a separate combining mark counts as part of the letter before it.
+  - **Nothing to do after the upgrade.** The new lookup keys are built by the next sync: the quick sync within 10 minutes, or the next full sync if quick sync is off. Until then, audio releases are looked up the old way.
+  - Details and examples are in [docs/renaming.md](docs/renaming.md).
+
+### Internals
+
+- Dependency updates: `next` and `eslint-config-next` 16.4.6, `vitest` and `@vitest/coverage-v8` 5.1.2, `@fastify/cookie` 11.1.5, `@tanstack/react-query` 5.105.0, `lucide-react` 1.64.0, `@hookform/resolvers` 6.0.2, `typescript-eslint` 8.72.1, `postcss` 8.5.32, plus `@types/node` and `@types/react`. The `docker/login-action` GitHub Action was bumped as well.
+
 ## 1.5.1 - 2026-11-01
 
 A patch release with a single fix for music and audiobook libraries. An album whose title is the artist's own name, but written with different upper and lower case, was not recognised as self-titled. The bare artist name then stayed in the album's match list, and because that name appears in every release of that artist, any of their releases could be rewritten to that one album. Thanks to [@LuckyAid](https://github.com/LuckyAid) for the pull request and the fix.

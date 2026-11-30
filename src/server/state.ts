@@ -97,6 +97,7 @@ interface AppSettings {
   renameLegacySuffix: boolean;
   renameStripSpecialChars: boolean;
   renameAttachExternalIds: boolean;
+  renameMatchWithoutYear: boolean;
 }
 
 const NO_SETTINGS: AppSettings = {
@@ -139,6 +140,7 @@ const NO_SETTINGS: AppSettings = {
   // installations are pinned to `false` by the rename_options migration.
   renameStripSpecialChars: true,
   renameAttachExternalIds: true,
+  renameMatchWithoutYear: true,
 };
 
 // Central in-memory cache + settings snapshot.
@@ -343,6 +345,7 @@ export class AppState {
       renameLegacySuffix: row.renameLegacySuffix,
       renameStripSpecialChars: row.renameStripSpecialChars,
       renameAttachExternalIds: row.renameAttachExternalIds,
+      renameMatchWithoutYear: row.renameMatchWithoutYear,
     };
   }
 
@@ -357,6 +360,7 @@ export class AppState {
       releaseTagGuard: this._settings.renameReleaseTagGuard,
       legacySuffix: this._settings.renameLegacySuffix,
       stripSpecialChars: this._settings.renameStripSpecialChars,
+      matchWithoutYear: this._settings.renameMatchWithoutYear,
     };
   }
 

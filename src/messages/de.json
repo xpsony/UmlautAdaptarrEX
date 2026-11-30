@@ -605,6 +605,7 @@
       "exampleOn": "An",
       "exampleNotRenamed": "wird nicht umbenannt",
       "exampleNoteExternalIds": "Verkürzt dargestellt; die Attribute kommen zusätzlich zum bestehenden <item>-Inhalt.",
+      "exampleNoteMatchWithoutYear": "Bei Filmen wird nur mit Staffel-Marker umbenannt: ohne SxxExx oder Jahr hinter dem Titel lehnt die Prüfung auf mehrdeutige Präfixe weiterhin ab.",
       "exampleNotePrefixGuard": "Mit Staffel-Marker (…Silberlicht.S01E01…) wird in beiden Fällen umbenannt - die Prüfung greift nur ohne solchen Marker.",
       "exampleNoteLegacySuffix": "Die „016“ war eigentlich das Jahr 2016 - der Schnitt hat die führende 2 verschluckt.",
       "renameStripSpecialChars": {
@@ -616,6 +617,11 @@
         "label": "Externe IDs anhängen",
         "description": "Hängt tvdbid / tmdbid / imdb als newznab-Attribut an jedes zugeordnete Release.",
         "hint": "Sonarr und Radarr können ein Release damit ohne Titel-Analyse zuordnen. Rein additiv: bereits vom Indexer gelieferte IDs werden nie überschrieben, und die IDs werden auch dann angehängt, wenn das Umschreiben abgelehnt wurde."
+      },
+      "renameMatchWithoutYear": {
+        "label": "Auch ohne Jahr zuordnen",
+        "description": "Bei Serien und Filmen mit \"(JJJJ)\" im Titel wird auch ein Release ohne Jahr umgeschrieben.",
+        "hint": "Sonarr führt das Jahr im Clean-Title einer Serie, viele Releases tragen aber keins (\"Harbor.Lights.S02E07…\"). Ohne diesen Schalter werden sie nicht umgeschrieben, Sonarr ordnet sie per ID zu und blockiert den automatischen Import. Ein Release mit Jahr unterliegt weiter der Jahresprüfung, ein abweichendes Jahr wird also nie umgeschrieben. Zwei Bibliotheks-Einträge mit gleichem Titel und verschiedenem Jahr können bei einem Release ohne Jahr verwechselt werden."
       },
       "renameYearGuard": {
         "label": "Jahres-Prüfung",

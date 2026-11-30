@@ -606,6 +606,7 @@
       "exampleNotRenamed": "not renamed",
       "exampleNoteExternalIds": "Abbreviated; the attributes are added alongside the existing <item> content.",
       "exampleNoteLegacySuffix": "That \"016\" was the year 2016 - the cut swallowed the leading 2.",
+      "exampleNoteMatchWithoutYear": "For films, only a release with a season marker is renamed: without SxxExx or a year after the title the ambiguous-prefix check still declines.",
       "exampleNotePrefixGuard": "With a season marker (…Silberlicht.S01E01…) both cases rename - the check only applies without one.",
       "renameStripSpecialChars": {
         "label": "Strip unwelcome characters",
@@ -616,6 +617,11 @@
         "label": "Attach external ids",
         "description": "Appends tvdbid / tmdbid / imdb as a newznab attribute to every matched release.",
         "hint": "Lets Sonarr and Radarr bind a release without parsing its title. Purely additive: an id the indexer already supplied is never overwritten, and ids are attached even when the rewrite was declined."
+      },
+      "renameMatchWithoutYear": {
+        "label": "Also match without the year",
+        "description": "For a series or film with \"(YYYY)\" in its title, a release without a year is rewritten too.",
+        "hint": "Sonarr keeps the year in a series' clean title, but many releases carry none (\"Harbor.Lights.S02E07…\"). Without this they are not rewritten, Sonarr binds them by id and blocks the automatic import. A release that does carry a year is still held to the year check, so a different year is never rewritten. Two library items with the same title and different years can be mixed up when the release has no year."
       },
       "renameYearGuard": {
         "label": "Year check",

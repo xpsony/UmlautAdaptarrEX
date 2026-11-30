@@ -23,6 +23,28 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.5.2",
+    date: "2026-11-30",
+    title:
+      "1.5.2: releases without a year are renamed, and music releases stop landing on the wrong album",
+    description:
+      "A patch release. Series with the year in their Sonarr title are now renamed even when the release has no year, which was blocking the automatic import. Plus two fixes for music and audiobook libraries and the weekly dependency updates. One database migration runs automatically on first start. Thanks to LuckyAid for the pull request and the fixes.",
+    items: [
+      {
+        type: "improvement",
+        text: "Releases without a year are renamed for series and films that carry the year in their title, e.g. “Harbor.Lights.S02E07…” for “Harbor Lights (2025)”. Sonarr expects the year in the title, and without a rewrite it matched such releases by id and blocked the automatic import. A new switch under Settings → Renaming, “Also match without the year”, is on by default; a release with a different year is still refused. Thanks to Tom-Furrer for the report and the analysis (#162).",
+      },
+      {
+        type: "fix",
+        text: "An album whose title is the start of the artist’s name no longer takes over the artist’s other releases. Before, an album “Vex” by “Vex Harbor” was found in every release of that artist, so any of them could be renamed to it. Audio releases are now looked up by artist and album together. Thanks to LuckyAid for the pull request and the fix (#160).",
+      },
+      {
+        type: "fix",
+        text: "Author and title only match as whole words, so a short name is no longer found in the middle of an unrelated word (“Rage” in “Outrageous”). No re-sync is needed: the next sync builds the new lookup keys on its own. Thanks to LuckyAid for the pull request and the fix (#168).",
+      },
+    ],
+  },
+  {
     version: "1.5.1",
     date: "2026-11-01",
     title: "1.5.1: self-titled albums no longer rename every release of the artist",

@@ -132,6 +132,7 @@ export const SettingsSchema = z.object({
   renameLegacySuffix: z.boolean().default(false),
   renameStripSpecialChars: z.boolean().default(true),
   renameAttachExternalIds: z.boolean().default(true),
+  renameMatchWithoutYear: z.boolean().default(true),
 });
 
 /**
@@ -145,6 +146,7 @@ export const LEGACY_RENAME_PRESET = {
   renameReleaseTagGuard: false,
   renameLegacySuffix: true,
   renameStripSpecialChars: false,
+  renameMatchWithoutYear: false,
 } as const;
 
 /**
@@ -168,6 +170,7 @@ export const DEFAULT_RENAME_PRESET = {
   renameReleaseTagGuard: true,
   renameLegacySuffix: false,
   renameStripSpecialChars: true,
+  renameMatchWithoutYear: true,
 } as const;
 
 type WithoutDefaults<T extends z.ZodRawShape> = {
