@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.6.0 - 2026-12-13
+
+A minor release. A search in Sonarr or Radarr no longer shows releases of other series and films: a search for one episode of "Realm of Ravens" listed every spin-off whose name starts with the same words, and one of them could even be accepted as the searched episode without a single rejection. Both causes are fixed. Thanks to Xopez and aparillox for the reports and for narrowing the problem down. A search that outlived the client's patience no longer restarts the whole process ([#182](https://github.com/xpsony/UmlautAdaptarrEX/issues/182)). The release also carries the dependency updates. One database migration runs automatically on first start.
+
+### Improvements
+
+- **New switch: Settings → Search → "Hide foreign hits of the text search", on by default, also on existing installations.** Besides the \*Arr's own search by id, UmlautAdaptarrEX also searches by title text (`q=Realm of Ravens&season=1&ep=1`). Indexers answer a text search with every release that starts with the same words, so spin-offs such as `Realm.of.Ravens.Rebirth.S01E01` and unrelated series ended up in the result. A hit of the text search is now kept only when the title is directly followed by an episode or season (`S01E01`, `S01`, `1x01`, the anime spelling `- 09`), a year, or a release tag such as `German`, `DL` or `1080p`. Thanks to Xopez and aparillox.
+  - **Only the text search is filtered.** The answer to the \*Arr's own query (the search by id) stays untouched.
+  - **An id the indexer sends decides on its own:** the searched id keeps the release, another id drops it. `tvdbid="0"` counts as no id.
+  - Leading group tags (`[Group][1080p] Title - 09`) are ignored. Anime season names (`Title II - 05`, `Title 2nd Season - 05`), edition tags before a film's year (`Title.EXTENDED.2019`, `Title.3D.2019`) and the language tags of the French and Swedish plugins count as markers, and a release without the year still counts for a series with the year in its title.
+  - Series and films only. Music and books are not filtered.
+  - Switch it off to get the old behaviour back. The number of removed hits is logged once per search ("foreign text-search hits dropped"), the titles at debug level.
+
+- **`:latest` is only rebuilt when there are security patches** ([#178](https://github.com/xpsony/UmlautAdaptarrEX/issues/178) - thanks [@Tom-Furrer](https://github.com/Tom-Furrer) for the suggestion). The security rebuild ran every 2 days and always pushed a new `:latest`, so Watchtower, Diun, Synology Container Manager and Unraid reported an update every 2 days without a release. It now checks first and rebuilds only when the Node base image changed or Debian has package updates for the image. The image now also installs those Debian updates: before, packages of the base image such as `libc6` were only patched when the Node image itself was republished. The README explains the image tags and how to pin a version.
+
+### Fixes
+
+- **The searched id is no longer attached to releases of other series and films.** "Attach external ids" (Settings → Renaming, on by default since 1.4.0) added the searched `tvdbid` / `tmdbid` to every release in a search response, including the spin-offs and unrelated works of the text search. Sonarr and Radarr bind a release by that id before they look at its title, so for example a release of a spin-off's first episode was accepted as the first episode of the searched series, with no rejection, and could be grabbed automatically. Ids are now attached only to releases whose title was recognised as the searched title: renamed, or spelled with the German or the original title followed by an episode, a year or a release tag. A release refused for a different year gets no id either. Thanks to Xopez and aparillox.
+
+- **A client that gives up on a slow search no longer crashes UmlautAdaptarrEX** ([#182](https://github.com/xpsony/UmlautAdaptarrEX/issues/182) - thanks [@Tom-Furrer](https://github.com/Tom-Furrer) for the report and the analysis). A search through the indexer proxy can take longer than Prowlarr or Sonarr wait for it (about 100 seconds). When the client had closed the connection, the proxy still wrote the response to it. The resulting `EPIPE` / `ECONNRESET` had no error handler, ended up as an uncaught exception and restarted the process, so for a few seconds every indexer looked broken in Sonarr and Radarr, and they paused them.
+  - The client connection now keeps an error handler for its whole lifetime, nothing is written to a closed connection, and the proxy's request to the search is cancelled as soon as the client hangs up. A late client is logged as a warning ("client closed the connection before the response was ready").
+  - **Errors in the Web UI log now carry their message and stack trace.** The stored log entry kept only the enumerable fields of an error (`code`, `errno`, `syscall`), which is why the fatal entries in the report had no stack. Secrets in messages and stacks are still redacted.
+
+### Internals
+
+- CONNECT tunnels of the indexer proxy now log one summary line per tunnel with duration, bytes and the reason it closed (info level, warn level when the tunnel never got an answer or ran into the idle timeout), to narrow down reports like [#174](https://github.com/xpsony/UmlautAdaptarrEX/issues/174).
+- Dependency updates: `@hookform/resolvers` 7.0.15 (major, no code changes needed), `next` and `eslint-config-next` 16.5.1, `next-intl` 4.17.2, `fastify` 5.12.9, `undici` 8.14.1, `ws` 8.23.2, `argon2` 0.45.3, `lru-cache` 11.6.0, `@tanstack/react-query` 5.108.7, `react-hook-form` 7.93.0, `lucide-react` 1.91.0, `recharts` 3.11.3, `tailwind-merge` 3.7.3, the `@radix-ui` components, `@playwright/test` 1.66.0, `eslint` 10.17.0, `typescript-eslint` 8.75.0, `concurrently` 10.1.0, `prettier` 3.10.2, `postcss` 8.5.35 and `@types/node`, plus the weekly Dependabot group ([#177](https://github.com/xpsony/UmlautAdaptarrEX/pull/177)). Prisma stays on 7.10: version 8 is only available as a release candidate.
+
 ## 1.5.2 - 2026-11-30
 
 A patch release. Series with the year in their Sonarr title can now be renamed when the release has no year, which is what blocked the automatic import in [#162](https://github.com/xpsony/UmlautAdaptarrEX/issues/162). For music and audiobook libraries, releases could be renamed to the wrong album in two situations: when an album's title is the beginning of the artist's name, and when a title or author turned up inside a longer word. Both are fixed. Thanks to [@LuckyAid](https://github.com/LuckyAid) for the pull request and the fixes. The release also carries the weekly dependency updates. One database migration runs automatically on first start.

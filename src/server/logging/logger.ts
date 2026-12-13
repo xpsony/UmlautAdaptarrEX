@@ -68,6 +68,17 @@ function redactValue(value: unknown, visited = new WeakSet()): unknown {
     visited.add(value);
     return value.map((v) => redactValue(v, visited));
   }
+  if (value instanceof Error) {
+    // `message` and `stack` are non-enumerable, so the generic object walk
+    // below would keep only `code`/`errno`/`syscall` (issue #182: a fatal
+    // EPIPE arrived in the Web UI log without any stack). Serialize the way
+    // pino does for its own output first, then redact the plain result.
+    if (visited.has(value)) {
+      return "[CIRCULAR]";
+    }
+    visited.add(value);
+    return redactValue({ ...stdSerializers.err(value) }, visited);
+  }
   if (value && typeof value === "object") {
     if (visited.has(value)) {
       return "[CIRCULAR]";

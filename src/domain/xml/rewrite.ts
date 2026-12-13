@@ -1,3 +1,4 @@
+import { belongsToSearchItem } from "../matching/belongs";
 import { getMediaTypeFromCategory } from "../matching/category";
 import { renameForBooksAndAudio } from "../matching/books-audio";
 import {
@@ -97,7 +98,7 @@ interface RssItem {
   [key: string]: unknown;
 }
 
-function readTextField(value: unknown): string | null {
+export function readTextField(value: unknown): string | null {
   if (typeof value === "string") return value;
   if (value && typeof value === "object") {
     const obj = value as Record<string, unknown>;
@@ -184,6 +185,9 @@ export function rewriteIndexerXml(xml: string, options: RewriteOptions): string 
     if (!searchItem) continue;
 
     let rewritten: string | null = null;
+    // True only when the release title was positively matched to the search
+    // item: rewritten, or already spelling the expected title.
+    let identified = false;
     if (mediaType === "tv" || mediaType === "movie") {
       const renameItem: RenameSearchItem = {
         expectedTitle: searchItem.expectedTitle,
@@ -198,6 +202,23 @@ export function rewriteIndexerXml(xml: string, options: RewriteOptions): string 
       }
       const result = renameForMoviesAndTv(originalTitle, renameItem, pack, options.rename ?? {});
       rewritten = result.rewrittenTitle;
+      // Identified: rewritten, already spelled like the expected title, or a
+      // release spelled with the *Arr's own title (the rename has nothing to
+      // do there, so it reports "no-match"). A year mismatch is never this
+      // work, whatever the title says.
+      identified =
+        rewritten !== null ||
+        result.reason === "match-equals-expected" ||
+        (result.reason !== "year-mismatch" &&
+          belongsToSearchItem(
+            originalTitle,
+            {
+              expectedTitle: searchItem.expectedTitle,
+              titleMatchVariations: searchItem.titleMatchVariations,
+              mediaType,
+            },
+            pack,
+          ));
       if (!rewritten && result.reason) {
         options.onSkip?.({
           originalTitle,
@@ -219,6 +240,7 @@ export function rewriteIndexerXml(xml: string, options: RewriteOptions): string 
         pack,
         { stripSpecialChars: options.rename?.stripSpecialChars ?? false },
       ).rewrittenTitle;
+      identified = rewritten !== null;
     }
 
     if (rewritten && rewritten !== originalTitle) {
@@ -230,11 +252,14 @@ export function rewriteIndexerXml(xml: string, options: RewriteOptions): string 
       });
     }
 
-    // Id attributes are attached to every item we could resolve a search
-    // item for - including the ones the rename declined. The id is correct
-    // either way, and a refused rename is exactly the case where Sonarr
-    // benefits most from not having to parse the title.
-    if (attrTarget && searchItem.externalId) {
+    // Id attributes go only to items whose title was matched to the search
+    // item. A search response carries everything the indexer returned for the
+    // text fan-out ("q=<title>&season=1&ep=1"): spin-offs sharing the title
+    // prefix, remakes with another year, unrelated series. Sonarr and Radarr
+    // bind a release by its tvdbid/tmdbid before they look at the title, so
+    // stamping the searched id on those files them under the wrong series
+    // with no rejection at all.
+    if (attrTarget && identified && searchItem.externalId) {
       const added = attachExternalIdAttributes(
         item as unknown as Record<string, unknown>,
         attrTarget.key,

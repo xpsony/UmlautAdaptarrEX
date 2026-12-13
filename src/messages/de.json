@@ -616,7 +616,7 @@
       "renameAttachExternalIds": {
         "label": "Externe IDs anhängen",
         "description": "Hängt tvdbid / tmdbid / imdb als newznab-Attribut an jedes zugeordnete Release.",
-        "hint": "Sonarr und Radarr können ein Release damit ohne Titel-Analyse zuordnen. Rein additiv: bereits vom Indexer gelieferte IDs werden nie überschrieben, und die IDs werden auch dann angehängt, wenn das Umschreiben abgelehnt wurde."
+        "hint": "Sonarr und Radarr können ein Release damit ohne Titel-Analyse zuordnen. Rein additiv: bereits vom Indexer gelieferte IDs werden nie überschrieben, und die IDs werden nur an Releases angehängt, deren Titel als dieser Titel erkannt wurde. Spin-offs und fremde Treffer der Textsuche bekommen keine."
       },
       "renameMatchWithoutYear": {
         "label": "Auch ohne Jahr zuordnen",
@@ -663,6 +663,12 @@
       "description": "Ohne diese Option kennt UmlautAdaptarrEX nur Titel, die der letzte Abgleich geholt hat.",
       "example": "Beispiel: Du stellst in Jellyseerr eine Anfrage. Radarr legt den Film an und sucht in derselben Sekunde. Ohne diese Option ist der Film noch unbekannt und das deutsche Release wird übersehen.",
       "cost": "Kostet pro unbekanntem Titel einen Aufruf an deine *Arr und gegebenenfalls einen an TMDB, TVDB oder pcjones. Läuft parallel zur Indexer-Anfrage und verlängert die Suche im Normalfall nicht."
+    },
+    "hideForeignHits": {
+      "label": "Fremde Treffer der Textsuche ausblenden",
+      "hint": "Empfohlen. Die Suche mit den Titelvarianten läuft über den Titeltext, und Indexer liefern dabei alles, was mit denselben Wörtern beginnt. Ein Treffer der Textsuche bleibt nur, wenn direkt nach dem Titel eine Folge, eine Staffel, ein Jahr oder ein Release-Tag wie German oder 1080p steht. Die Antwort auf die ID-Suche deiner *Arr wird nie gefiltert.",
+      "description": "Spin-offs und andere Serien oder Filme aus der Textsuche erscheinen nicht mehr in der Suche deiner *Arr.",
+      "example": "Beispiel: Die Suche nach „Realm of Ravens“ S01E01 findet per Text auch „Realm.of.Ravens.Rebirth.S01E01“. Mit dieser Option fällt der Spin-off weg, „Realm.of.Ravens.S01E01.German“ bleibt."
     },
     "variations": {
       "label": "Mit deutschen Titelvarianten mitsuchen",

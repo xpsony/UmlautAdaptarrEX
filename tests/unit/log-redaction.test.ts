@@ -84,3 +84,29 @@ describe("log redaction - strings", () => {
     expect(out.header).toContain("Authorization: [REDACTED]");
   });
 });
+
+// Issue #182: the stored log context (LogEntry, Web UI) of an error lost its
+// message and stack, because both are non-enumerable on an Error.
+describe("log redaction - errors", () => {
+  it("keeps message, stack and type of an Error", () => {
+    const err = Object.assign(new Error("write EPIPE"), {
+      code: "EPIPE",
+      errno: -32,
+      syscall: "write",
+    });
+    const out = redactValueForTests({ err }) as { err: Record<string, unknown> };
+    expect(out.err.message).toBe("write EPIPE");
+    expect(out.err.type).toBe("Error");
+    expect(String(out.err.stack)).toContain("write EPIPE");
+    expect(out.err.code).toBe("EPIPE");
+    expect(out.err.syscall).toBe("write");
+  });
+
+  it("still redacts secrets inside an error message", () => {
+    const out = redactValueForTests({
+      err: new Error("GET http://x/api?apikey=abc123 failed"),
+    }) as { err: Record<string, unknown> };
+    expect(String(out.err.message)).not.toContain("abc123");
+    expect(String(out.err.stack)).not.toContain("abc123");
+  });
+});

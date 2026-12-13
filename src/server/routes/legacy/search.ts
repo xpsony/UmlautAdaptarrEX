@@ -4,6 +4,7 @@ import { canonicalImdbId } from "@/lib/imdb-id";
 import { getReadarrTitleForExternalId, lidarrSearchKey } from "@/domain/normalization/index";
 import {
   aggregateIndexerResponses,
+  filterForeignItems,
   type NewznabError,
   parseNewznabError,
   rewriteIndexerXml,
@@ -427,6 +428,23 @@ export async function handleSearch(
       let deadlineHit = false;
       let variationError: NewznabError | null = null;
       let fetched = 0;
+      // Settings -> Search -> "Hide foreign hits of the text search". Only the
+      // variation responses are filtered: they come from a text query that the
+      // indexer answers with every release starting with the same words
+      // (spin-offs, unrelated series). The initial response is the *Arr's own
+      // query and stays untouched.
+      const foreignFilterItem =
+        state.settings.searchHideForeignHits &&
+        (fanoutItem.mediaType === "tv" || fanoutItem.mediaType === "movie")
+          ? state.toRewriteSearchItem(fanoutItem)
+          : null;
+      const droppedForeign: string[] = [];
+      const hideForeign = (body: string): string => {
+        if (!foreignFilterItem) return body;
+        const result = filterForeignItems(body, foreignFilterItem, { pack: state.languagePack });
+        droppedForeign.push(...result.dropped);
+        return result.xml;
+      };
       for (const variation of variations) {
         if (Date.now() - start > deadlineMs) {
           deadlineHit = true;
@@ -449,8 +467,24 @@ export async function handleSearch(
           // collected so far.
           variationError = parseNewznabError(body);
           if (variationError) break;
-          responses.push(rewriteResponse(body));
+          responses.push(rewriteResponse(hideForeign(body)));
         }
+      }
+      if (droppedForeign.length > 0) {
+        // The count at info, one line per search; the titles at debug.
+        req.log.debug(
+          { domain: ctx.domain, titles: droppedForeign.slice(0, 20) },
+          "foreign text-search hits dropped (titles)",
+        );
+        req.log.info(
+          {
+            domain: ctx.domain,
+            route: spec.type,
+            expectedTitle: fanoutItem.expectedTitle,
+            dropped: droppedForeign.length,
+          },
+          "foreign text-search hits dropped",
+        );
       }
       if (variationError) {
         req.log.info(

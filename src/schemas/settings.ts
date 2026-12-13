@@ -82,6 +82,9 @@ export const SettingsSchema = z.object({
   // Resolve a title that isn't in the index yet, in the moment its search
   // arrives. The one case a shorter sync interval cannot cover.
   onDemandLookup: z.boolean().default(true),
+  // Drop the hits of the variation text search that belong to another
+  // series or film (spin-offs sharing the title prefix, unrelated works).
+  searchHideForeignHits: z.boolean().default(true),
   // Search with the German title variations too, per media type.
   tvVariationSearch: z.boolean().default(true),
   movieVariationSearch: z.boolean().default(true),

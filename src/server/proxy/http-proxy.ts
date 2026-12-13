@@ -189,6 +189,15 @@ export class HttpProxyServer {
       socket.destroy();
       return;
     }
+    // `readUntilHeaders` removed its own `error` listener. From here on the
+    // socket can wait minutes for a buffered search, and a client that gives
+    // up meanwhile (Prowlarr/Sonarr time out after ~100 s) surfaces as
+    // EPIPE/ECONNRESET. Without a listener that error is uncaught and takes
+    // the whole process down (issue #182).
+    const remoteAddress = socket.remoteAddress;
+    socket.on("error", (err) => {
+      this.opts.logger.debug({ err, remoteAddress }, "http-proxy client socket error");
+    });
 
     const expectedUser = this.opts.state.settings.proxyUsername;
     const expectedPass = this.opts.state.settings.proxyPassword;
@@ -337,7 +346,9 @@ export class HttpProxyServer {
         bytesFromClient: upstream.bytesWritten,
         bytesFromUpstream,
         endedBy: endedBy ?? "client",
-        ...(endError ? { error: (endError as NodeJS.ErrnoException).code ?? endError.message } : {}),
+        ...(endError
+          ? { error: (endError as NodeJS.ErrnoException).code ?? endError.message }
+          : {}),
       };
       const abnormal = !established || bytesFromUpstream === 0 || endedBy === "idle-timeout";
       if (abnormal) {
@@ -403,6 +414,11 @@ export class HttpProxyServer {
   ): Promise<void> {
     const started = process.hrtime.bigint();
     let url: URL | null = null;
+    // A client that hangs up stops the request to our own search route, so
+    // a search nobody waits for anymore does not hold the connection open.
+    const clientGone = new AbortController();
+    const onClientClose = (): void => clientGone.abort();
+    socket.once("close", onClientClose);
     try {
       const [method, urlStr] = firstLine.split(" ");
       if (!urlStr) {
@@ -478,6 +494,7 @@ export class HttpProxyServer {
         headers: { "User-Agent": userAgent },
         bodyTimeout: proxyTimeoutMs,
         headersTimeout: proxyTimeoutMs,
+        signal: clientGone.signal,
       });
 
       const chunks: Buffer[] = [];
@@ -486,6 +503,13 @@ export class HttpProxyServer {
       const contentType = String(headers["content-type"] ?? "application/xml");
       const durationMs = Number(process.hrtime.bigint() - started) / 1_000_000;
 
+      if (socket.destroyed || !socket.writable) {
+        this.opts.logger.warn(
+          { host: url.host, path: url.pathname, durationMs: Math.round(durationMs) },
+          "http-proxy: client closed the connection before the response was ready",
+        );
+        return;
+      }
       socket.write(
         `HTTP/1.1 ${statusCode} ${statusCode < 400 ? "OK" : "Error"}\r\n` +
           `Content-Type: ${contentType}\r\n` +
@@ -511,6 +535,17 @@ export class HttpProxyServer {
       }
     } catch (err) {
       const durationMs = Number(process.hrtime.bigint() - started) / 1_000_000;
+      if (clientGone.signal.aborted) {
+        this.opts.logger.warn(
+          {
+            host: url?.host ?? null,
+            path: url?.pathname ?? null,
+            durationMs: Math.round(durationMs),
+          },
+          "http-proxy: client closed the connection before the response was ready",
+        );
+        return;
+      }
       this.opts.logger.error(
         {
           err,
@@ -522,10 +557,12 @@ export class HttpProxyServer {
         "http-proxy HTTP error",
       );
       try {
-        socket.end("HTTP/1.1 500 Internal Server Error\r\n\r\n");
+        if (!socket.destroyed) socket.end("HTTP/1.1 500 Internal Server Error\r\n\r\n");
       } catch {
         /* ignore */
       }
+    } finally {
+      socket.off("close", onClientClose);
     }
   }
 }

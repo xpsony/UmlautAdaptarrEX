@@ -144,9 +144,9 @@ describe("rewriteIndexerXml: attachExternalIds", () => {
     expect(got).not.toContain('value="900001"');
   });
 
-  it("adds ids even when the rename was refused", () => {
-    // Year mismatch -> no rewrite, but the id is still correct and is exactly
-    // what spares Sonarr the title parsing.
+  it("adds no ids when the rename was refused for a year mismatch", () => {
+    // A different year usually means a different work (a remake, a reboot).
+    // Stamping the searched id on it makes Sonarr bind it to the wrong series.
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
@@ -161,7 +161,75 @@ describe("rewriteIndexerXml: attachExternalIds", () => {
       attachExternalIds: true,
     });
     expect(got).toContain("Lied.der.Schwarzen.Raben.2019.GERMAN");
-    expect(got).toContain('name="tvdbid"');
+    expect(got).not.toContain('name="tvdbid"');
+  });
+
+  it("adds no ids to a spin-off that only shares the title prefix", () => {
+    // The variation fan-out searches by text ("q=Realm of Ravens&season=1&ep=1")
+    // and the indexer answers with every series starting with that title. The
+    // spin-off must keep its own identity, or Sonarr files its S01E01 under
+    // the searched series without a single rejection.
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>Realm.of.Ravens.Rebirth.S01E01.1080p.WEB</title>
+      <category>5000</category>
+    </item>
+    <item>
+      <title>Iron.Harbor.S01E01.1080p.WEB</title>
+      <category>5000</category>
+    </item>
+  </channel>
+</rss>`;
+    const got = rewriteIndexerXml(xml, {
+      searchItem: { ...TV_ITEM, titleMatchVariations: ["Realm of Ravens"] },
+      attachExternalIds: true,
+    });
+    expect(got).toContain("Realm.of.Ravens.Rebirth.S01E01");
+    expect(got).toContain("Iron.Harbor.S01E01");
+    expect(got).not.toContain('name="tvdbid"');
+  });
+
+  it("adds ids to a release spelled with the *Arr's own title", () => {
+    // Only a German variation is known, the release uses the original title:
+    // the rename has nothing to do, but the release is this series.
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>Realm.of.Ravens.S01E01.1080p.WEB</title>
+      <category>5000</category>
+    </item>
+  </channel>
+</rss>`;
+    const got = rewriteIndexerXml(xml, { searchItem: TV_ITEM, attachExternalIds: true });
+    expect(got).toContain('name="tvdbid" value="900001"');
+  });
+
+  it("adds ids when the release already spells the expected title", () => {
+    // match-equals-expected: the title was identified, only the rewrite was a
+    // punctuation-only no-op.
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>Ember.Steel.Angel.S01E01.GERMAN</title>
+      <category>5000</category>
+    </item>
+  </channel>
+</rss>`;
+    const got = rewriteIndexerXml(xml, {
+      searchItem: {
+        ...TV_ITEM,
+        expectedTitle: "Ember: Steel Angel",
+        titleMatchVariations: ["Ember Steel Angel"],
+      },
+      attachExternalIds: true,
+      rename: { stripSpecialChars: true },
+    });
+    expect(got).toContain("Ember.Steel.Angel.S01E01.GERMAN");
+    expect(got).toContain('name="tvdbid" value="900001"');
   });
 
   it("emits tmdbid + imdb for a movie item", () => {

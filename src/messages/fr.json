@@ -616,7 +616,7 @@
       "renameAttachExternalIds": {
         "label": "Ajouter les identifiants externes",
         "description": "Ajoute tvdbid / tmdbid / imdb comme attribut newznab à chaque release associée.",
-        "hint": "Permet à Sonarr et Radarr d'associer une release sans analyser son titre. Purement additif : un identifiant déjà fourni par l'indexeur n'est jamais écrasé, et les identifiants sont ajoutés même lorsque la réécriture a été refusée."
+        "hint": "Permet à Sonarr et Radarr d'associer une release sans analyser son titre. Purement additif : un identifiant déjà fourni par l'indexeur n'est jamais écrasé, et les identifiants ne sont ajoutés qu'aux releases dont le titre a été reconnu comme ce titre. Les spin-offs et les résultats étrangers de la recherche textuelle n'en reçoivent pas."
       },
       "renameMatchWithoutYear": {
         "label": "Associer aussi sans l'année",
@@ -663,6 +663,12 @@
       "description": "Sans cette option, UmlautAdaptarrEX ne connaît que les titres récupérés lors de la dernière synchronisation.",
       "example": "Exemple : vous faites une demande dans Jellyseerr. Radarr crée le film et lance la recherche dans la même seconde. Sans cette option, le film est encore inconnu et la release allemande passe inaperçue.",
       "cost": "Coûte un appel à votre *Arr par titre inconnu, et éventuellement un à TMDB, TVDB ou pcjones. L'appel est effectué en parallèle de la requête vers l'indexeur et n'allonge normalement pas la recherche."
+    },
+    "hideForeignHits": {
+      "label": "Masquer les résultats étrangers de la recherche textuelle",
+      "hint": "Recommandé. La recherche avec les variantes de titre passe par le texte du titre, et les indexeurs y répondent avec tout ce qui commence par les mêmes mots. Un résultat de la recherche textuelle n'est conservé que si un épisode, une saison, une année ou une étiquette de release comme German ou 1080p suit directement le titre. La réponse à la recherche par identifiant de votre *Arr n'est jamais filtrée.",
+      "description": "Les spin-offs et les autres séries ou films issus de la recherche textuelle n'apparaissent plus dans la recherche de votre *Arr.",
+      "example": "Exemple : la recherche de « Realm of Ravens » S01E01 trouve aussi « Realm.of.Ravens.Rebirth.S01E01 » par le texte. Avec cette option, le spin-off est retiré, « Realm.of.Ravens.S01E01.German » reste."
     },
     "variations": {
       "label": "Rechercher aussi les variantes de titre allemandes",

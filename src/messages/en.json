@@ -616,7 +616,7 @@
       "renameAttachExternalIds": {
         "label": "Attach external ids",
         "description": "Appends tvdbid / tmdbid / imdb as a newznab attribute to every matched release.",
-        "hint": "Lets Sonarr and Radarr bind a release without parsing its title. Purely additive: an id the indexer already supplied is never overwritten, and ids are attached even when the rewrite was declined."
+        "hint": "Lets Sonarr and Radarr bind a release without parsing its title. Purely additive: an id the indexer already supplied is never overwritten, and ids are attached only to releases whose title was recognised as this title. Spin-offs and unrelated hits of the text search get none."
       },
       "renameMatchWithoutYear": {
         "label": "Also match without the year",
@@ -663,6 +663,12 @@
       "description": "Without this, UmlautAdaptarrEX only knows the titles the last refresh fetched.",
       "example": "Example: you make a request in Jellyseerr. Radarr creates the movie and searches in the same second. Without this option the movie is still unknown and the German release is overlooked.",
       "cost": "Costs one call to your *Arr per unknown title, plus possibly one to TMDB, TVDB or pcjones. It runs in parallel with the indexer request and normally adds no waiting time."
+    },
+    "hideForeignHits": {
+      "label": "Hide foreign hits of the text search",
+      "hint": "Recommended. The search with the title variations goes by the title text, and indexers answer it with everything that starts with the same words. A hit of the text search is kept only when an episode, a season, a year or a release tag such as German or 1080p follows the title directly. The answer to your *Arr's id search is never filtered.",
+      "description": "Spin-offs and other series or films from the text search no longer show up in your *Arr's search.",
+      "example": "Example: the search for \"Realm of Ravens\" S01E01 also finds \"Realm.of.Ravens.Rebirth.S01E01\" by text. With this option the spin-off is dropped, \"Realm.of.Ravens.S01E01.German\" stays."
     },
     "variations": {
       "label": "Search German title variations too",

@@ -142,6 +142,24 @@ Drei Wege, das Image zu starten. Egal welche Variante du wählst: nach dem erste
 `http://<host>:5007` und der Setup-Wizard führt durch Account-Anlage, Modus, Plugins, Prowlarr- und
 Proxy-Konfiguration.
 
+### Image-Tags und Updates
+
+| Tag (`lexfi/umlautadaptarrex:…`) | Inhalt                                                                         | Ändert sich                                        |
+| -------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `:latest`                        | Aktuelles stabiles Release                                                     | Bei jedem Release und bei OS-Patches (s. u.)       |
+| `:<version>` (z. B. `:1.5.2`)    | Genau dieses Release, wie es veröffentlicht wurde                              | Nie                                                |
+| `:<version>-<sha>`               | Das aktuelle stabile Release mit frischen Sicherheits-Patches des Basis-Images | Bei OS-Patches, solange es das neueste Release ist |
+| `:dev`                           | Aktueller Stand des `dev`-Branches (ungetestet)                                | Bei jedem Push auf `dev`                           |
+
+Alle 2 Tage prüft ein Security-Rebuild, ob es für das Node-Basis-Image oder die Debian-Pakete Patches
+gibt. Nur dann wird `:latest` neu gebaut, der App-Code bleibt dabei derselbe. Jeder Rebuild ergibt einen
+neuen Image-Digest, deshalb melden Tools wie Synology Container Manager, Watchtower, Diun oder Unraid ein
+Update, obwohl es kein neues Release gibt. Das ist gewollt: das Update enthält Sicherheits-Patches.
+
+Wer nur bei neuen Releases aktualisieren möchte, pinnt einen Versions-Tag wie `:1.5.2`. Den fasst der
+Security-Rebuild nicht an, er bekommt dann aber auch keine OS-Patches mehr. Neue Releases stehen in den
+[GitHub Releases](https://github.com/xpsony/UmlautAdaptarrEX/releases).
+
 ### Variante 1: Docker Compose (empfohlen)
 
 Es liegen zwei Compose-Dateien im Repository:

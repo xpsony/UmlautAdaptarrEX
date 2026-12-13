@@ -77,6 +77,8 @@ interface AppSettings {
   fullSyncIntervalHours: number;
   /** Resolve unknown titles during the request that asks for them. */
   onDemandLookup: boolean;
+  /** Drop foreign hits from the variation text search responses. */
+  searchHideForeignHits: boolean;
   /** Search with German title variations, per media type. */
   tvVariationSearch: boolean;
   movieVariationSearch: boolean;
@@ -121,6 +123,7 @@ const NO_SETTINGS: AppSettings = {
   syncIntervalMinutes: 10,
   fullSyncIntervalHours: 24,
   onDemandLookup: true,
+  searchHideForeignHits: true,
   tvVariationSearch: true,
   movieVariationSearch: true,
   audioVariationSearch: true,
@@ -326,6 +329,7 @@ export class AppState {
       syncIntervalMinutes: row.syncIntervalMinutes,
       fullSyncIntervalHours: row.fullSyncIntervalHours,
       onDemandLookup: row.onDemandLookup,
+      searchHideForeignHits: row.searchHideForeignHits,
       tvVariationSearch: row.tvVariationSearch,
       movieVariationSearch: row.movieVariationSearch,
       audioVariationSearch: row.audioVariationSearch,

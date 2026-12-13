@@ -616,7 +616,7 @@
       "renameAttachExternalIds": {
         "label": "Bifoga externa id:n",
         "description": "Lägger till tvdbid / tmdbid / imdb som newznab-attribut på varje matchad release.",
-        "hint": "Låter Sonarr och Radarr koppla en release utan att tolka titeln. Rent additivt: ett id som indexeraren redan skickat skrivs aldrig över, och id:n bifogas även när omskrivningen avvisades."
+        "hint": "Låter Sonarr och Radarr koppla en release utan att tolka titeln. Rent additivt: ett id som indexeraren redan skickat skrivs aldrig över, och id:n bifogas bara till releaser vars titel kändes igen som denna titel. Spin-offs och orelaterade träffar från textsökningen får inga."
       },
       "renameMatchWithoutYear": {
         "label": "Matcha även utan år",
@@ -663,6 +663,12 @@
       "description": "Utan detta känner UmlautAdaptarrEX bara till de titlar som den senaste avstämningen hämtade.",
       "example": "Exempel: du gör en förfrågan i Jellyseerr. Radarr lägger upp filmen och söker i samma sekund. Utan detta alternativ är filmen ännu okänd och den tyska releasen förbises.",
       "cost": "Kostar ett anrop till din *Arr per okänd titel, och eventuellt ett till TMDB, TVDB eller pcjones. Det körs parallellt med indexerar-förfrågan och förlänger normalt inte sökningen."
+    },
+    "hideForeignHits": {
+      "label": "Dölj främmande träffar från textsökningen",
+      "hint": "Rekommenderas. Sökningen med titelvarianterna går via titeltexten, och indexerare svarar med allt som börjar med samma ord. En träff från textsökningen behålls bara när ett avsnitt, en säsong, ett år eller en releasetagg som German eller 1080p följer direkt efter titeln. Svaret på din *Arr:s id-sökning filtreras aldrig.",
+      "description": "Spin-offs och andra serier eller filmer från textsökningen visas inte längre i din *Arr:s sökning.",
+      "example": "Exempel: sökningen efter \"Realm of Ravens\" S01E01 hittar via text även \"Realm.of.Ravens.Rebirth.S01E01\". Med detta alternativ tas spin-offen bort, \"Realm.of.Ravens.S01E01.German\" behålls."
     },
     "variations": {
       "label": "Sök även med tyska titelvarianter",

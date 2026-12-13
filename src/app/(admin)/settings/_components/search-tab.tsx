@@ -3,6 +3,9 @@
 import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FieldHint } from "@/components/ui/field-hint";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   SearchBehaviourFields,
   type SearchBehaviourValues,
@@ -10,6 +13,7 @@ import {
 import { SaveBar } from "./save-bar";
 import { IndexerVariationCard } from "./indexer-variation-card";
 import { SEARCH_DEFAULTS } from "../_lib/settings-types";
+import { SettingsSchema } from "@/schemas/settings";
 import type { SearchForm, SearchFormOutput } from "../_lib/settings-types";
 
 interface SearchTabProps {
@@ -18,8 +22,11 @@ interface SearchTabProps {
   saving: boolean;
 }
 
+const HIDE_FOREIGN_HITS_DEFAULT = SettingsSchema.parse({}).searchHideForeignHits;
+
 export function SearchTab({ form, onSave, saving }: SearchTabProps) {
   const t = useTranslations("settings");
+  const tb = useTranslations("searchBehaviour");
   // `watch()` rather than per-field Controllers: SearchBehaviourFields takes a
   // plain value/onChange pair so the wizard can reuse it with local state.
   //
@@ -44,6 +51,10 @@ export function SearchTab({ form, onSave, saving }: SearchTabProps) {
     fullSyncIntervalHours: watched.fullSyncIntervalHours ?? SEARCH_DEFAULTS.fullSyncIntervalHours,
   };
 
+  // Settings-tab only: the setup wizard keeps the default, so this switch is
+  // not part of the shared SearchBehaviourFields.
+  const hideForeignHits = watched.searchHideForeignHits ?? HIDE_FOREIGN_HITS_DEFAULT;
+
   const onChange = <K extends keyof SearchBehaviourValues>(
     key: K,
     value: SearchBehaviourValues[K],
@@ -66,7 +77,35 @@ export function SearchTab({ form, onSave, saving }: SearchTabProps) {
             <CardDescription>{t("section.searchHint")}</CardDescription>
           </CardHeader>
           <CardContent>
-            <SearchBehaviourFields values={values} onChange={onChange} />
+            <div className="space-y-6">
+              <SearchBehaviourFields values={values} onChange={onChange} />
+              <div className="space-y-2.5 rounded-md border p-3">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <Label htmlFor="searchHideForeignHits" className="text-sm font-medium">
+                        {tb("hideForeignHits.label")}
+                      </Label>
+                      <FieldHint text={tb("hideForeignHits.hint")} />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {tb("hideForeignHits.description")}
+                    </p>
+                  </div>
+                  <Switch
+                    id="searchHideForeignHits"
+                    checked={hideForeignHits}
+                    onCheckedChange={(v) =>
+                      form.setValue("searchHideForeignHits", v, { shouldDirty: true })
+                    }
+                    aria-label={tb("hideForeignHits.label")}
+                  />
+                </div>
+                <div className="rounded-md bg-muted/50 p-2.5 text-xs text-muted-foreground">
+                  <p>{tb("hideForeignHits.example")}</p>
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
 

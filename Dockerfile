@@ -9,9 +9,13 @@
 # this back to bookworm without also pinning better-sqlite3 to 12.x.
 FROM node:26-trixie-slim AS base-runtime
 WORKDIR /app
+# `apt-get upgrade` pulls Debian security fixes for the packages already in the
+# node base image (libc6, passwd, ...). Without it, security-rebuild.yml only
+# refreshes them when the upstream node image itself is republished.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends openssl gosu wget ca-certificates
 
 # ── Builder base ─────────────────────────────────────────────────────────────

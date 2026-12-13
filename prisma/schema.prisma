@@ -96,6 +96,10 @@ model Setting {
   // Loest einen Titel, der noch nicht im Index liegt, im Moment der Anfrage
   // auf. Empfohlener Modus - siehe CHANGELOG zur Jellyseerr-Begruendung.
   onDemandLookup            Boolean   @default(true)
+  // Drops the hits of the variation text search that belong to another
+  // series or film (spin-offs, unrelated works). Default on, also for
+  // existing installs (deliberately no backfill).
+  searchHideForeignHits     Boolean   @default(true)
   // Sucht zusaetzlich mit den deutschen Titelvarianten, pro Medientyp.
   // tvVariationSearch = true ist das bisherige Verhalten; Filme bekamen aus
   // Legacy-Gruenden nie einen Fan-out und werden per Migration auf false

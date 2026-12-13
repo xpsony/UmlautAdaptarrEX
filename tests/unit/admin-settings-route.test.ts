@@ -186,6 +186,7 @@ describe("GET /api/admin/settings", () => {
     const select = mockSetting.findUnique.mock.calls[0]![0].select as Record<string, boolean>;
     for (const key of [
       "onDemandLookup",
+      "searchHideForeignHits",
       "tvVariationSearch",
       "movieVariationSearch",
       "audioVariationSearch",
