@@ -34,6 +34,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: "New switch, Settings → Search → “Hide foreign hits of the text search”, on by default. Besides the search by id, UmlautAdaptarrEX also searches by title text, and indexers answer that with every release starting with the same words, e.g. “Realm.of.Ravens.Rebirth.S01E01” in a search for “Realm of Ravens”. Such hits are now dropped: a hit of the text search stays only when an episode, a season, a year or a release tag such as German or 1080p follows the title. The answer to the search by id is never filtered. Thanks to Xopez and aparillox.",
       },
       {
+        type: "improvement",
+        text: "The “:latest” image is only rebuilt when there are security patches. Before, the security rebuild pushed a new “:latest” every 2 days, so Watchtower, Unraid and similar tools reported an update every 2 days without a release. The image now also installs pending Debian package updates. Thanks to Tom-Furrer for the suggestion (#178).",
+      },
+      {
         type: "fix",
         text: "“Attach external ids” no longer stamps the searched id on releases of other series and films. Sonarr and Radarr bind a release by that id before they read its title, so a spin-off’s episode could be accepted as the searched episode without any rejection. Ids now go only to releases whose title was recognised as the searched title. Thanks to Xopez and aparillox.",
       },
