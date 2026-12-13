@@ -62,6 +62,7 @@ async function getSettings(): Promise<unknown> {
       // Search tab. These were missing, so the tab always showed the
       // defaults instead of the stored values.
       onDemandLookup: true,
+      searchHideForeignHits: true,
       tvVariationSearch: true,
       movieVariationSearch: true,
       audioVariationSearch: true,

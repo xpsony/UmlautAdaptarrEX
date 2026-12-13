@@ -59,6 +59,7 @@ export type AdvancedForm = UseFormReturn<AdvancedFormInput, unknown, AdvancedFor
 
 export const SearchSettingsSchema = SettingsUpdateSchema.pick({
   onDemandLookup: true,
+  searchHideForeignHits: true,
   tvVariationSearch: true,
   movieVariationSearch: true,
   audioVariationSearch: true,

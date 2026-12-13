@@ -27,11 +27,24 @@ function constantTimeEquals(a: string, b: string): boolean {
   return timingSafeEqual(aBuf, bBuf);
 }
 
+/**
+ * Opens the upstream TCP socket for a CONNECT tunnel. Injectable so tests can
+ * point the allow-listed host at a local server instead of the real internet.
+ */
+export type ConnectUpstream = (host: string, port: number, onConnect: () => void) => net.Socket;
+
+const defaultConnectUpstream: ConnectUpstream = (host, port, onConnect) =>
+  net.connect({ host, port }, onConnect);
+
+/** Which side ended a CONNECT tunnel first; reported in the tunnel summary log. */
+export type TunnelEnd = "client" | "upstream" | "idle-timeout" | "client-error" | "upstream-error";
+
 interface HttpProxyOptions {
   port: number;
   appPort: number;
   state: AppState;
   logger: AppLogger;
+  connectUpstream?: ConnectUpstream;
 }
 
 // TCP HTTP-proxy used by Prowlarr indexers.
@@ -176,6 +189,15 @@ export class HttpProxyServer {
       socket.destroy();
       return;
     }
+    // `readUntilHeaders` removed its own `error` listener. From here on the
+    // socket can wait minutes for a buffered search, and a client that gives
+    // up meanwhile (Prowlarr/Sonarr time out after ~100 s) surfaces as
+    // EPIPE/ECONNRESET. Without a listener that error is uncaught and takes
+    // the whole process down (issue #182).
+    const remoteAddress = socket.remoteAddress;
+    socket.on("error", (err) => {
+      this.opts.logger.debug({ err, remoteAddress }, "http-proxy client socket error");
+    });
 
     const expectedUser = this.opts.state.settings.proxyUsername;
     const expectedPass = this.opts.state.settings.proxyPassword;
@@ -293,13 +315,64 @@ export class HttpProxyServer {
     // request/response latency while still reclaiming dead tunnels promptly.
     const CONNECT_IDLE_TIMEOUT_MS = 120_000;
 
-    const upstream = net.connect({ host, port }, () => {
+    // Tunnel bookkeeping for the summary log. The tunnel is an opaque TCP
+    // pipe (TLS runs end to end between client and upstream), so duration,
+    // byte counts and which side hung up are all we can observe. That is
+    // enough to tell "Prowlarr's ping never reached us", "upstream never
+    // answered" and "normal round trip" apart (issue #174).
+    const started = process.hrtime.bigint();
+    const elapsedMs = (): number => Math.round(Number(process.hrtime.bigint() - started) / 1e6);
+    let connectMs: number | null = null;
+    let endedBy: TunnelEnd | null = null;
+    let endError: Error | null = null;
+    let closedSockets = 0;
+    const markEnd = (by: TunnelEnd, err?: Error): void => {
+      if (endedBy) return;
+      endedBy = by;
+      endError = err ?? null;
+    };
+    // Only called from close handlers, which cannot fire before `upstream`
+    // below is assigned.
+    const logSummary = (): void => {
+      const bytesFromUpstream = upstream.bytesRead;
+      const established = connectMs !== null;
+      const ctx = {
+        host,
+        port,
+        remoteAddress: socket.remoteAddress,
+        established,
+        connectMs,
+        durationMs: elapsedMs(),
+        bytesFromClient: upstream.bytesWritten,
+        bytesFromUpstream,
+        endedBy: endedBy ?? "client",
+        ...(endError
+          ? { error: (endError as NodeJS.ErrnoException).code ?? endError.message }
+          : {}),
+      };
+      const abnormal = !established || bytesFromUpstream === 0 || endedBy === "idle-timeout";
+      if (abnormal) {
+        this.opts.logger.warn(ctx, "http-proxy CONNECT tunnel closed abnormally");
+      } else {
+        this.opts.logger.info(ctx, "http-proxy CONNECT tunnel closed");
+      }
+    };
+    const onSocketClosed = (): void => {
+      closedSockets += 1;
+      // Log once, after both sides are closed, so the byte counts are final.
+      if (closedSockets === 2) logSummary();
+    };
+
+    const connectUpstream = this.opts.connectUpstream ?? defaultConnectUpstream;
+    const upstream = connectUpstream(host, port, () => {
+      connectMs = elapsedMs();
       socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
       socket.setTimeout(CONNECT_IDLE_TIMEOUT_MS);
       upstream.pipe(socket);
       socket.pipe(upstream);
     });
     upstream.on("error", (err) => {
+      markEnd("upstream-error", err);
       this.opts.logger.error({ host, port, err }, "http-proxy CONNECT upstream error");
       // Destroy upstream too; .end()-ing only the client left the upstream
       // socket leaked on error.
@@ -310,11 +383,25 @@ export class HttpProxyServer {
         /* socket may already be closed */
       }
     });
+    upstream.on("end", () => markEnd("upstream"));
+    socket.on("end", () => markEnd("client"));
     // Tear the client side down if upstream closes cleanly mid-stream.
-    upstream.on("close", () => socket.destroy());
-    socket.on("error", () => upstream.destroy());
-    socket.on("close", () => upstream.destroy());
+    upstream.on("close", () => {
+      markEnd("upstream");
+      socket.destroy();
+      onSocketClosed();
+    });
+    socket.on("error", (err) => {
+      markEnd("client-error", err);
+      upstream.destroy();
+    });
+    socket.on("close", () => {
+      markEnd("client");
+      upstream.destroy();
+      onSocketClosed();
+    });
     socket.on("timeout", () => {
+      markEnd("idle-timeout");
       socket.destroy();
       upstream.destroy();
     });
@@ -327,6 +414,11 @@ export class HttpProxyServer {
   ): Promise<void> {
     const started = process.hrtime.bigint();
     let url: URL | null = null;
+    // A client that hangs up stops the request to our own search route, so
+    // a search nobody waits for anymore does not hold the connection open.
+    const clientGone = new AbortController();
+    const onClientClose = (): void => clientGone.abort();
+    socket.once("close", onClientClose);
     try {
       const [method, urlStr] = firstLine.split(" ");
       if (!urlStr) {
@@ -402,6 +494,7 @@ export class HttpProxyServer {
         headers: { "User-Agent": userAgent },
         bodyTimeout: proxyTimeoutMs,
         headersTimeout: proxyTimeoutMs,
+        signal: clientGone.signal,
       });
 
       const chunks: Buffer[] = [];
@@ -410,6 +503,13 @@ export class HttpProxyServer {
       const contentType = String(headers["content-type"] ?? "application/xml");
       const durationMs = Number(process.hrtime.bigint() - started) / 1_000_000;
 
+      if (socket.destroyed || !socket.writable) {
+        this.opts.logger.warn(
+          { host: url.host, path: url.pathname, durationMs: Math.round(durationMs) },
+          "http-proxy: client closed the connection before the response was ready",
+        );
+        return;
+      }
       socket.write(
         `HTTP/1.1 ${statusCode} ${statusCode < 400 ? "OK" : "Error"}\r\n` +
           `Content-Type: ${contentType}\r\n` +
@@ -435,6 +535,17 @@ export class HttpProxyServer {
       }
     } catch (err) {
       const durationMs = Number(process.hrtime.bigint() - started) / 1_000_000;
+      if (clientGone.signal.aborted) {
+        this.opts.logger.warn(
+          {
+            host: url?.host ?? null,
+            path: url?.pathname ?? null,
+            durationMs: Math.round(durationMs),
+          },
+          "http-proxy: client closed the connection before the response was ready",
+        );
+        return;
+      }
       this.opts.logger.error(
         {
           err,
@@ -446,10 +557,12 @@ export class HttpProxyServer {
         "http-proxy HTTP error",
       );
       try {
-        socket.end("HTTP/1.1 500 Internal Server Error\r\n\r\n");
+        if (!socket.destroyed) socket.end("HTTP/1.1 500 Internal Server Error\r\n\r\n");
       } catch {
         /* ignore */
       }
+    } finally {
+      socket.off("close", onClientClose);
     }
   }
 }

@@ -88,7 +88,7 @@ const EXPECTED_YEAR_RE = /\(((?:19|20)\d{2})\)\s*$/;
  * year the expected title carries is cut, so "Nightfall 2049" stays whole
  * for an item released in 2017. Variations that already exist are not repeated.
  */
-function yearlessVariations(expectedTitle: string, variations: string[]): string[] {
+export function yearlessVariations(expectedTitle: string, variations: string[]): string[] {
   const year = EXPECTED_YEAR_RE.exec(expectedTitle)?.[1];
   if (!year) return [];
   const trailingYearRe = new RegExp(`[\\s._-]*\\(?${year}\\)?$`);

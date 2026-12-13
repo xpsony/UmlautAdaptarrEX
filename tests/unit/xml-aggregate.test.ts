@@ -6,9 +6,7 @@ const wrap = (items: string) =>
 
 describe("aggregateIndexerResponses", () => {
   it("returns an empty <rss><channel></channel></rss> when given no inputs", () => {
-    expect(aggregateIndexerResponses([])).toBe(
-      "<rss><channel></channel></rss>",
-    );
+    expect(aggregateIndexerResponses([])).toBe("<rss><channel></channel></rss>");
   });
 
   it("returns the input unchanged when it has no rss/channel structure", () => {
@@ -59,5 +57,14 @@ describe("aggregateIndexerResponses", () => {
     const b = wrap(`<item><guid>b</guid></item>`);
     const merged = aggregateIndexerResponses([a, b]);
     expect(merged).toContain("<title>Idx</title>");
+  });
+});
+
+describe("aggregateIndexerResponses: a response emptied by the foreign-hit filter", () => {
+  it("keeps the items of later responses when the first channel is empty", () => {
+    const emptied = `<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>`;
+    const initial = `<?xml version="1.0"?><rss version="2.0"><channel><item><title>Night.Harbor.S01E01</title><guid>g1</guid></item></channel></rss>`;
+    const out = aggregateIndexerResponses([emptied, initial]);
+    expect(out).toContain("Night.Harbor.S01E01");
   });
 });

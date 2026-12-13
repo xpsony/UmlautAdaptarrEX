@@ -140,6 +140,24 @@ Three ways to start the image. Whichever variant you pick: after the first start
 `http://<host>:5007` and the setup wizard will walk you through account creation, mode, plugins, Prowlarr and proxy
 configuration.
 
+### Image tags and updates
+
+| Tag (`lexfi/umlautadaptarrex:…`) | Contents                                                          | Changes                                        |
+| -------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------- |
+| `:latest`                        | Current stable release                                            | On every release and on OS patches (see below) |
+| `:<version>` (e.g. `:1.5.2`)     | Exactly this release, as published                                | Never                                          |
+| `:<version>-<sha>`               | The current stable release with fresh base-image security patches | On OS patches, while it is the newest release  |
+| `:dev`                           | Tip of the `dev` branch (untested)                                | On every push to `dev`                         |
+
+Every 2 days a security rebuild checks whether the Node base image or the Debian packages have patches.
+Only then is `:latest` rebuilt; the app code stays the same. Each rebuild produces a new image digest,
+so tools like Synology Container Manager, Watchtower, Diun or Unraid report an update even though there
+is no new release. This is intended: the update contains security patches.
+
+If you only want to update on new releases, pin a version tag such as `:1.5.2`. The security rebuild
+never touches it, but it also gets no further OS patches. New releases are listed under
+[GitHub Releases](https://github.com/xpsony/UmlautAdaptarrEX/releases).
+
 ### Variant 1: Docker Compose (recommended)
 
 The repository contains two compose files:

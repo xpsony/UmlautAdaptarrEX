@@ -22,6 +22,11 @@ on:
         description: "Release tag to rebuild (default: latest stable release)"
         required: false
         type: string
+      force:
+        description: "Rebuild even if neither the base image nor any OS package changed"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -71,13 +76,93 @@ jobs:
             echo "sha=${sha:0:7}"
             echo "sha_full=${sha}"
           } >> "$GITHUB_OUTPUT"
-          echo "Rebuilding release ${tag} @ ${sha:0:7}"
+          echo "Resolved release ${tag} @ ${sha:0:7}"
+
+  # Every rebuild gives `:latest` a new digest, which update notifiers
+  # (Watchtower, Diun, Synology Container Manager, Unraid) report as an update
+  # (issue #178). So only rebuild when the result would actually differ:
+  # a new base image, a pending Debian package update, or a `:latest` that was
+  # built from another commit or without the base-digest label (the first run
+  # after a release, since release.yml does not record it).
+  check:
+    name: Check for base image / OS updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: prepare
+    outputs:
+      rebuild: ${{ steps.decide.outputs.rebuild }}
+      base_name: ${{ steps.decide.outputs.base_name }}
+      base_digest: ${{ steps.decide.outputs.base_digest }}
+    steps:
+      - name: Decide whether a rebuild is needed
+        id: decide
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE: ${{ github.event.inputs.force }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA_FULL: ${{ needs.prepare.outputs.sha_full }}
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Base image of the runtime stage, read from the release's own
+          # Dockerfile so a future base bump is picked up without editing this.
+          base_name=$(gh api "repos/${{ github.repository }}/contents/Dockerfile?ref=${TAG}" \
+            -H "Accept: application/vnd.github.raw" \
+            | awk 'toupper($1) == "FROM" && $NF == "base-runtime" { print $2; exit }')
+          if [ -z "$base_name" ]; then
+            echo "::error::Could not find the base-runtime stage in the Dockerfile of ${TAG}"
+            exit 1
+          fi
+          base_digest=$(docker buildx imagetools inspect "$base_name" --format '{{json .Manifest}}' | jq -r '.digest')
+          {
+            echo "base_name=${base_name}"
+            echo "base_digest=${base_digest}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Upstream ${base_name} = ${base_digest}"
+
+          reason=""
+          if [ "${FORCE:-false}" = "true" ]; then
+            reason="forced by workflow_dispatch"
+          elif ! labels=$(docker buildx imagetools inspect "$IMAGE" \
+                --format '{{json (index .Image "linux/amd64").Config.Labels}}'); then
+            reason="${IMAGE} could not be inspected"
+          else
+            cur_rev=$(jq -r '."org.opencontainers.image.revision" // ""' <<<"$labels")
+            cur_base=$(jq -r '."org.opencontainers.image.base.digest" // ""' <<<"$labels")
+            echo "Current :latest: revision=${cur_rev:-none} base=${cur_base:-none}"
+            if [ "$cur_rev" != "$SHA_FULL" ]; then
+              reason=":latest was built from ${cur_rev:-an unknown commit}, not ${SHA_FULL}"
+            elif [ -z "$cur_base" ]; then
+              reason=":latest has no base-digest label (first rebuild after a release)"
+            elif [ "$cur_base" != "$base_digest" ]; then
+              reason="base image changed (${cur_base} -> ${base_digest})"
+            else
+              # The image has no USER directive, so this runs as root.
+              upgradable=$(docker run --rm --platform linux/amd64 --entrypoint sh "$IMAGE" -c \
+                'apt-get update -qq >/dev/null 2>&1 && apt list --upgradable 2>/dev/null | grep -F "upgradable from" || true')
+              if [ -n "$upgradable" ]; then
+                echo "$upgradable"
+                reason="$(wc -l <<<"$upgradable" | tr -d ' ') Debian package(s) have updates"
+              fi
+            fi
+          fi
+
+          if [ -n "$reason" ]; then
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+            echo "Rebuilding ${TAG}: ${reason}" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "rebuild=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping rebuild of ${TAG}: base image and OS packages unchanged" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
   build:
     name: Build ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
-    needs: prepare
+    needs: [prepare, check]
+    if: needs.check.outputs.rebuild == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -137,6 +222,8 @@ jobs:
             org.opencontainers.image.url=https://hub.docker.com/r/${{ env.IMAGE_NAME }}
             org.opencontainers.image.revision=${{ needs.prepare.outputs.sha_full }}
             org.opencontainers.image.version=${{ needs.prepare.outputs.tag }}
+            org.opencontainers.image.base.name=${{ needs.check.outputs.base_name }}
+            org.opencontainers.image.base.digest=${{ needs.check.outputs.base_digest }}
           # Push by content digest only; the merge job assembles the
           # multi-arch manifest with the actual tags.
           outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
@@ -160,7 +247,7 @@ jobs:
     name: Merge multi-arch manifest
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [prepare, build]
+    needs: [prepare, check, build]
     steps:
       - name: Download digests
         uses: actions/download-artifact@v8

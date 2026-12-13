@@ -40,6 +40,7 @@ const { mockState } = vi.hoisted(() => {
       appApiKey: "",
       indexerTimeoutSeconds: 60,
       onDemandLookup: true,
+      searchHideForeignHits: true,
       tvVariationSearch: true,
       movieVariationSearch: true,
       audioVariationSearch: true,
@@ -88,7 +89,9 @@ vi.mock("@/server/on-demand/resolve", () => ({
   resolveOnDemand: mockResolveOnDemand,
 }));
 
-const { mockRewrite, mockAggregate } = vi.hoisted(() => ({
+const { mockRewrite, mockAggregate, mockFilter } = vi.hoisted(() => ({
+  // Pass-through by default; the foreign-hits tests mark what they saw.
+  mockFilter: vi.fn((xml: string, _item?: unknown) => ({ xml, kept: 0, dropped: [] as string[] })),
   mockRewrite: vi.fn(
     // The second parameter is typed loosely on purpose: tests reach into the
     // callbacks the route passes (onRename/onSkip/lookup) without restating
@@ -101,6 +104,7 @@ const { mockRewrite, mockAggregate } = vi.hoisted(() => ({
 vi.mock("@/domain/xml", async () => ({
   rewriteIndexerXml: mockRewrite,
   aggregateIndexerResponses: mockAggregate,
+  filterForeignItems: mockFilter,
   parseNewznabError: (
     await vi.importActual<typeof import("@/domain/xml/error")>("@/domain/xml/error")
   ).parseNewznabError,
@@ -164,6 +168,7 @@ beforeEach(() => {
   mockState.settings.appApiKey = "";
   mockState.settings.indexerTimeoutSeconds = 60;
   mockState.settings.onDemandLookup = true;
+  mockState.settings.searchHideForeignHits = true;
   mockState.settings.tvVariationSearch = true;
   mockState.settings.movieVariationSearch = true;
   mockState.settings.audioVariationSearch = true;
@@ -183,6 +188,7 @@ beforeEach(() => {
   mockState.toRewriteSearchItem.mockReset();
   mockRewrite.mockClear();
   mockAggregate.mockClear();
+  mockFilter.mockClear().mockImplementation((xml: string) => ({ xml, kept: 0, dropped: [] }));
 });
 
 afterEach(() => {
@@ -1178,5 +1184,70 @@ describe("onDemandLookup toggle", () => {
     await runSearch("?t=tvsearch&tvdbid=999&q=Some+Show", "tvsearch");
 
     expect(mockResolveOnDemand).not.toHaveBeenCalled();
+  });
+});
+
+describe("hide foreign hits of the text search", () => {
+  const ITEM = {
+    id: "i1",
+    mediaType: "tv",
+    expectedTitle: "Realm of Ravens",
+    titleSearchVariations: ["Lied der Schwarzen Raben"],
+    titleMatchVariations: ["Realm of Ravens", "Lied der Schwarzen Raben"],
+    authorMatchVariations: [],
+  };
+
+  async function run(): Promise<FakeReply> {
+    mockFilter.mockImplementation((xml: string) => ({
+      xml: `filtered(${xml})`,
+      kept: 1,
+      dropped: ["x"],
+    }));
+    mockState.getByExternalId.mockReturnValue(ITEM);
+    mockState.toRewriteSearchItem.mockReturnValue({
+      expectedTitle: "Realm of Ravens",
+      titleMatchVariations: ITEM.titleMatchVariations,
+      mediaType: "tv",
+      externalId: "121361",
+    });
+    const fetcher: FakeFetcher = {
+      fetch: vi.fn(async (url: string) => ({
+        status: 200,
+        contentType: "application/xml",
+        body: Buffer.from(url.includes("tvdbid=") ? "<main/>" : "<variation/>"),
+        cacheHit: false,
+      })),
+    };
+    const reply = makeReply();
+    await handleSearch(
+      {
+        ...makeReq(),
+        url: "/key/host.example/api?t=tvsearch&tvdbid=121361&season=1&ep=1",
+      } as never,
+      reply as never,
+      { type: "tvsearch" },
+      { fetcher: fetcher as never },
+    );
+    return reply;
+  }
+
+  it("filters every variation response and never the initial one", async () => {
+    const reply = await run();
+    const payload = String(reply._payload);
+    expect(payload).toContain("filtered(<variation/>)");
+    expect(payload).toContain("<main/>");
+    expect(payload).not.toContain("filtered(<main/>)");
+    expect(mockFilter.mock.calls[0]?.[1]).toMatchObject({
+      expectedTitle: "Realm of Ravens",
+      mediaType: "tv",
+      externalId: "121361",
+    });
+  });
+
+  it("passes the variation responses through when the switch is off", async () => {
+    mockState.settings.searchHideForeignHits = false;
+    const reply = await run();
+    expect(mockFilter).not.toHaveBeenCalled();
+    expect(String(reply._payload)).not.toContain("filtered(");
   });
 });
