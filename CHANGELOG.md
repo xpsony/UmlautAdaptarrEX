@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.7.0 - 2026-12-29
+
+A minor release. The live logs now work behind an HTTPS reverse proxy without extra configuration, and Lidarr searches get their title variations again when the indexer uses its own audio categories. Thanks to MrMcDaddy and Tom-Furrer for the reports.
+
+### Improvements
+
+- **The Web UI needs only one address, also for the live logs** ([#187](https://github.com/xpsony/UmlautAdaptarrEX/issues/187) - thanks [@MrMcDaddy](https://github.com/MrMcDaddy) for the report, and [@agebreakco-prog](https://github.com/agebreakco-prog) for the analysis in the comments). The Logs page opened its WebSocket on the API port, e.g. `wss://example.com:5008/ws/logs`. Behind Traefik, nginx or Caddy that port usually has no HTTPS, and the origin check would have refused the connection anyway. The page now connects to the address it was opened on (`wss://example.com/ws/logs`), and the Web UI forwards the connection internally.
+  - One reverse-proxy route to the Web UI port (5007) is enough, port 5005 does not have to be published for the Web UI. This also fixes the live logs when the Web UI port is remapped in Docker (e.g. `8080:5007`).
+  - The proxy has to pass on the `Host` header and WebSocket upgrades. Traefik and Caddy do that by default, the README has an example for nginx.
+  - A separate route for `/ws/logs` to the API port keeps working.
+
+### Fixes
+
+- **Lidarr searches get their title variations again when the category list contains `3130`** ([#183](https://github.com/xpsony/UmlautAdaptarrEX/issues/183) - thanks [@Tom-Furrer](https://github.com/Tom-Furrer) for the report, the analysis and the suggested fix). Some indexers have their own audio subcategories. Prowlarr files them under "Audio/Other" and sends them along with a Lidarr search, including the audiobook category `3130`. UmlautAdaptarrEX then looked for a book only, found none and sent no variation searches. It now looks for the album when no book matches.
+  - Category `3060` (Audio/Foreign) counts as music in a search too.
+
+### Internals
+
+- Dependency updates: `@radix-ui/*`, `@tanstack/react-query` 5.109.0, `fastify` 5.12.10, `next-intl` 4.17.5, `react-hook-form` 7.94.0, `lucide-react` 1.96.0, `ws` 8.23.4, `next` and `eslint-config-next` 16.5.3, `typescript-eslint` 8.77.0 and other patch releases. pnpm `11.11.0` → `11.29.1`, Node.js in CI and the devcontainer `26.12.1` → `26.15.1`. The devcontainer uses the Node 26 base image and installs pnpm through npm, because Node 26 no longer ships `corepack`.
+- `prisma` stays on 7.10.1: the CLI is out as 8.x, but `@prisma/client` and the SQLite adapter are not.
+
 ## 1.6.0 - 2026-12-13
 
 A minor release. A search in Sonarr or Radarr no longer shows releases of other series and films: a search for one episode of "Realm of Ravens" listed every spin-off whose name starts with the same words, and one of them could even be accepted as the searched episode without a single rejection. Both causes are fixed. Thanks to Xopez and aparillox for the reports and for narrowing the problem down. A search that outlived the client's patience no longer restarts the whole process ([#182](https://github.com/xpsony/UmlautAdaptarrEX/issues/182)). The release also carries the dependency updates. One database migration runs automatically on first start.
