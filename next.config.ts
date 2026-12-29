@@ -34,7 +34,7 @@ const config: NextConfig = {
             // script/style are the cost of that. The real wins are
             // object-src 'none', base-uri 'self' and frame-ancestors 'none'
             // (clickjacking + base-tag injection). connect-src allows ws:/wss:
-            // for the live /ws/logs stream (cross-origin to the Fastify port).
+            // for the live /ws/logs stream (older Safari does not match it to 'self').
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",

@@ -14,7 +14,7 @@ export type StreamLogItem = LogItem & { seq: number };
 // Owns the live log buffer: loads persisted history, opens a WebSocket to
 // /ws/logs, and prepends incoming batches up to a 1000-item ring buffer.
 // Pause-state lives behind a ref so flipping it doesn't tear down the socket.
-export function useLogStream(apiPort: number) {
+export function useLogStream() {
   const [items, setItems] = useState<StreamLogItem[]>([]);
   const [paused, setPaused] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -55,12 +55,11 @@ export function useLogStream(apiPort: number) {
 
   useEffect(() => {
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    // Default architecture exposes Fastify alongside Next (see start.mjs), so
-    // the browser opens a cross-origin WS to the same hostname on the resolved
-    // legacy-API port. For reverse-proxy setups that fold everything onto a
-    // single origin, set NEXT_PUBLIC_API_HOST to the public host (e.g.
-    // "umlautadaptarr.example.com") and route /ws/logs through to Fastify.
-    const apiHost = process.env.NEXT_PUBLIC_API_HOST ?? `${location.hostname}:${apiPort}`;
+    // Same origin as the page: src/proxy.ts forwards the upgrade to Fastify, so
+    // this works on any port and behind an HTTPS reverse proxy. Custom builds
+    // can still point the stream elsewhere with NEXT_PUBLIC_API_HOST (inlined
+    // at build time, so it has no effect on the published image).
+    const apiHost = process.env.NEXT_PUBLIC_API_HOST ?? location.host;
     const url = `${proto}//${apiHost}/ws/logs`;
 
     let ws: WebSocket | null = null;
@@ -118,7 +117,7 @@ export function useLogStream(apiPort: number) {
       if (timer) clearTimeout(timer);
       ws?.close();
     };
-  }, [apiPort]);
+  }, []);
 
   function clear(): void {
     setItems([]);

@@ -21,9 +21,9 @@ import { useLogStream } from "./_lib/use-log-stream";
 
 const LEVELS = ["all", "info", "warn", "error", "debug"] as const;
 
-export function LogsClient({ apiPort }: { apiPort: number }) {
+export function LogsClient() {
   const t = useTranslations("logs");
-  const stream = useLogStream(apiPort);
+  const stream = useLogStream();
   const [filter, setFilter] = useState("");
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("all");
 

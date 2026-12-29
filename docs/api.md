@@ -189,8 +189,10 @@ feature.
 Attached in [src/server/logging/broadcast.ts:106](../src/server/logging/broadcast.ts#L106), invoked from
 [src/server/index.ts:193](../src/server/index.ts#L193).
 
-- **URL**: `ws://<host>:5005/ws/logs`
-- **Auth**: requires a valid session cookie _and_ a same-origin `Origin` header. Other upgrades are rejected with 401.
+- **URL**: `/ws/logs` on the Web UI's own origin (e.g. `wss://umlaut.example.com/ws/logs`). Next forwards the upgrade to
+  Fastify (`src/proxy.ts`). `ws://<host>:5005/ws/logs` works as well.
+- **Auth**: requires a valid session cookie _and_, for browsers, an `Origin` that matches the host
+  the page was opened on. A foreign origin is rejected with 403, a missing or expired session with 401.
 - **Frames**: JSON-encoded log records (level, time, msg, plus pino fields). Used by the admin UI's live-logs panel.
 
 ## Error envelope
