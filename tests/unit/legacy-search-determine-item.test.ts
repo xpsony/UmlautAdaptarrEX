@@ -148,3 +148,37 @@ describe("Listenarr end to end", () => {
     expect(out).toContain("<title>Marla Ostrand - Sunken Bells-[GERMAN.2026.MP3-128kbps]</title>");
   });
 });
+
+// Issue #183: Prowlarr maps unknown Audio subcategories of an indexer onto 3050
+// and expands them again on the way out, so a pure Lidarr search arrives with
+// the audiobook id 3130 in its category list.
+describe("determineSearchItem, t=search with book and music categories mixed", () => {
+  const book = { id: "book-1", mediaType: "book" } as CachedSearchItem;
+  const album = { id: "album-1", mediaType: "audio" } as CachedSearchItem;
+  const LIDARR_CATS = "3010,3040,3130,3230,3330,3050";
+
+  function resolve(cat: string, items: { book?: CachedSearchItem; audio?: CachedSearchItem }) {
+    const params = new URLSearchParams({ q: "Glasmeer Nordlicht", cat });
+    const state = {
+      getByExternalId: (type: "book" | "audio") => items[type] ?? null,
+      findByTitle: () => null,
+    };
+    return determineSearchItem({ type: "search" }, params, state as never, "Prowlarr/2.0");
+  }
+
+  it("finds the album when no book matches", () => {
+    expect(resolve(LIDARR_CATS, { audio: album })).toBe(album);
+  });
+
+  it("still prefers a book that matches", () => {
+    expect(resolve(LIDARR_CATS, { book, audio: album })).toBe(book);
+  });
+
+  it("never looks for an album when only book categories are requested", () => {
+    expect(resolve("3030,3130,7020", { audio: album })).toBeNull();
+  });
+
+  it("treats 3060 (Audio/Foreign) as a music category", () => {
+    expect(resolve("3060", { audio: album })).toBe(album);
+  });
+});
