@@ -12,6 +12,10 @@ import { type NextRequest, NextResponse } from "next/server";
 //     and reads API_UPSTREAM per request, so the destination tracks the
 //     configured port.
 //
+//     The live-log WebSocket (`/ws/logs`) takes the same path: Next forwards
+//     the upgrade of a rewritten request, so the browser only ever needs the
+//     Web UI's own origin and a reverse proxy only one route (issue #187).
+//
 //  2. Single source of truth for "are we still in the setup wizard?". Runs
 //     before every page render and short-circuits the user back to /setup
 //     until the wizard finishes. A proxy covers /login, /, /dashboard, and the
@@ -30,7 +34,7 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
   // Job 1: runtime reverse-proxy for the API surface. Preserve the query
   // string; `NextResponse.rewrite` to an absolute upstream URL proxies the
   // request (method, headers, body) just like the old config rewrites did.
-  if (pathname.startsWith("/api/")) {
+  if (pathname.startsWith("/api/") || pathname === "/ws/logs") {
     return NextResponse.rewrite(new URL(req.nextUrl.pathname + req.nextUrl.search, API_UPSTREAM));
   }
 

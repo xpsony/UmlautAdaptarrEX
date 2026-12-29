@@ -87,6 +87,10 @@ updates:
       # typescript-eslint (and tsup/Next) support TS 7.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # The prisma CLI 8.x has no matching @prisma/client / adapter release yet
+      # (see pnpm-workspace.yaml). Drop once all three ship 8.x.
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
     labels:
       - "dependencies"
       - "pnpm"

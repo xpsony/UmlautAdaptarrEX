@@ -20,7 +20,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 # ── Builder base ─────────────────────────────────────────────────────────────
 FROM base-runtime AS base-builder
-RUN npm install -g pnpm@11.11.0 \
+RUN npm install -g pnpm@11.29.1 \
   && pnpm config set store-dir /pnpm/store
 
 # ── Full install (incl. devDeps for next build / tsup / prisma generate) ─────

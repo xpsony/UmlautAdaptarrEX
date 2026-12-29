@@ -250,7 +250,7 @@ The app is maintained by [xopez](https://github.com/xopez), many thanks for that
 
 ### Variant 5: Bare metal / without Docker
 
-Works on any Linux or macOS host with Node `>= 24` and `pnpm 11.11.0`. The supervisor in
+Works on any Linux or macOS host with Node `>= 24` and `pnpm 11.29.1`. The supervisor in
 [`start.mjs`](start.mjs) handles migration, Fastify (port 5005 + TCP proxy 5006) and Next.js (port
 5007); no reverse proxy is required.
 
@@ -333,6 +333,23 @@ Ports can be set via environment variables (precedence: branded variable > DB > 
 `UMLAUTADAPTARREX_PROXY_PORT` overrides the value stored in the database at every start; when set, the proxy-port field under Settings → Advanced is shown read-only. Each variable sets both the in-container bind port and the published host port (the compose mapping uses the same value on both sides). See `.env.example` for a template.
 
 The `data/` DB is mounted into the container and contains the entire configuration.
+
+### Web UI behind a reverse proxy (HTTPS)
+
+The Web UI needs only **one** route, to the Web UI port (5007). The API calls and the live logs (`/ws/logs`) use the same
+address, so port 5005 does not have to be published for them. The proxy has to pass on the original `Host` header and
+WebSocket upgrades. Traefik and Caddy do both by default, nginx needs the headers spelled out:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:5007;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+}
+```
 
 ## Headless mode (no Web UI)
 
@@ -443,7 +460,7 @@ Key points:
 
 - **5006** is the only port Prowlarr talks to directly (HTTP proxy with Basic auth, default user `UmlautAdaptarr`).
 - **5005** carries both the admin API and the legacy route `/<apiKey>/<host>/api` for direct mode.
-- **5007** is only the UI; it reverse-proxies `/api/*` to 5005 at runtime (`src/proxy.ts`).
+- **5007** is only the UI; it reverse-proxies `/api/*` and the live-log WebSocket `/ws/logs` to 5005 at runtime (`src/proxy.ts`).
 
 ## Configuration in Prowlarr (recommended)
 
@@ -537,7 +554,7 @@ For a reproducible dev environment, you can use the included devcontainer:
 2. Run `Dev Containers: Reopen in Container`.
 3. After the container has started: `pnpm dev`.
 
-The container ships Node 26 (dev and production image) + pnpm 11.11.0, forwards ports `5005/5006/5007` and sets recommended VS Code
+The container ships Node 26 (dev and production image) + pnpm 11.29.1, forwards ports `5005/5006/5007` and sets recommended VS Code
 extensions/settings for TypeScript, Next.js, Prisma, Tailwind, ESLint/Prettier, Vitest and Playwright.
 After `pnpm dev` you reach the UI on port `5007` and the API on port `5005` (directly or via VS Code port
 forwarding). The TCP proxy is reachable on port `5006`.

@@ -45,7 +45,7 @@ const READARR_CATEGORY_IDS = new Set([
   "7120",
   "7130",
 ]);
-const LIDARR_CATEGORY_IDS = new Set(["3000", "3010", "3020", "3040", "3050"]);
+const LIDARR_CATEGORY_IDS = new Set(["3000", "3010", "3020", "3040", "3050", "3060"]);
 
 // Listenarr identifies itself to the indexer as
 // `Listenarr/<version> (+https://github.com/Listenarrs/listenarr)`.
@@ -86,7 +86,11 @@ export function determineSearchItem(
       }
       const cats = cat.split(",").map((c) => c.trim());
       if (cats.some((c) => READARR_CATEGORY_IDS.has(c))) {
-        return state.getByExternalId("book", getReadarrTitleForExternalId(q));
+        // A miss must not end the lookup: Prowlarr maps unknown Audio
+        // subcategories of an indexer onto 3050 and expands them again on the
+        // way out, so a Lidarr search can carry 3130 as well (issue #183).
+        const book = state.getByExternalId("book", getReadarrTitleForExternalId(q));
+        if (book) return book;
       }
       if (cats.some((c) => LIDARR_CATEGORY_IDS.has(c))) {
         // Lidarr has stripped umlauts and punctuation from `q` already (see

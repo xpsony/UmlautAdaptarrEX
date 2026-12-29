@@ -4,19 +4,19 @@
     "dockerfile": "Dockerfile"
   },
   "features": {
-    "ghcr.io/devcontainers/features/node:1": {
-      "version": "26.12.1"
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "26.15.1"
     }
   },
   "remoteUser": "node",
   "containerEnv": {
     "NEXT_TELEMETRY_DISABLED": "1",
-    "PNPM_VERSION": "11.11.0"
+    "PNPM_VERSION": "11.29.1"
   },
   "mounts": [
     "type=volume,source=umlautadaptarrex-pnpm-store,target=/home/node/.local/share/pnpm/store"
   ],
-  "postCreateCommand": "sudo chown -R node:node /home/node/.local/share/pnpm && sudo corepack enable && corepack prepare pnpm@$PNPM_VERSION --activate && ([ -f .env ] || cp .env.example .env) && mkdir -p data && pnpm install --frozen-lockfile && pnpm prisma generate && pnpm prisma migrate deploy",
+  "postCreateCommand": "sudo chown -R node:node /home/node/.local/share/pnpm && npm install -g pnpm@$PNPM_VERSION && ([ -f .env ] || cp .env.example .env) && mkdir -p data && pnpm install --frozen-lockfile && pnpm prisma generate && pnpm prisma migrate deploy",
   "postStartCommand": "echo 'Container ready. Start development with: pnpm dev (UI:5007, API:5005, Proxy:5006)'",
   "forwardPorts": [5005, 5006, 5007],
   "portsAttributes": {

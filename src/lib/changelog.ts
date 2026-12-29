@@ -23,6 +23,23 @@ export interface ChangelogEntry {
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-29",
+    title: "1.7.0: live logs work behind a reverse proxy",
+    description:
+      "A minor release. The live logs work behind an HTTPS reverse proxy without extra configuration, and Lidarr searches get their title variations again with indexers that use their own audio categories. Thanks to MrMcDaddy and Tom-Furrer for the reports. Plus the dependency updates.",
+    items: [
+      {
+        type: "improvement",
+        text: "The live logs use the same address as the Web UI. Before, the Logs page connected to the API port, which fails behind Traefik, nginx or Caddy with HTTPS. One reverse-proxy route to the Web UI port is now enough, and a remapped Web UI port works too. The README has an example for nginx. Thanks to MrMcDaddy for the report and to agebreakco-prog for the analysis.",
+      },
+      {
+        type: "fix",
+        text: "Lidarr searches get their title variations again when the indexer has its own audio categories. Prowlarr then sends the audiobook category 3130 along with the search, and UmlautAdaptarrEX looked for a book only. It now looks for the album when no book matches. Thanks to Tom-Furrer for the report, the analysis and the suggested fix.",
+      },
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-13",
     title: "1.6.0: searches show only the series or film you searched for",

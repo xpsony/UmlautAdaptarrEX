@@ -37,11 +37,16 @@ function parseSessionCookie(req: IncomingMessage): string | null {
 // cookie is implicitly sent. (Same-site cookies already make this hard, but
 // defense-in-depth.)
 //
-// Two valid topologies:
-//  1. Single-origin (reverse proxy folds UI + API onto one host:port) -
+// Three valid topologies:
+//  1. Forwarded by Next (default, see src/proxy.ts) - Next rewrites `Host` to
+//     our loopback address and puts the host the browser used into
+//     `X-Forwarded-Host`, so origin.host === forwarded host. Trusting that
+//     header is safe here: the check only defends against browsers, and a page
+//     cannot set headers on a WebSocket handshake.
+//  2. Single-origin (reverse proxy routes /ws/logs straight to this port) -
 //     origin.host === request.host.
-//  2. Dual-port (default architecture, UI on the Web UI port, Fastify on this
-//     port) - same hostname, origin.port === the Web UI port (default 5007).
+//  3. Dual-port (client connects to this port directly) - same hostname,
+//     origin.port === the Web UI port (default 5007).
 export function isOriginAllowed(req: IncomingMessage): boolean {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -50,6 +55,13 @@ export function isOriginAllowed(req: IncomingMessage): boolean {
   try {
     const originUrl = new URL(origin);
     if (originUrl.host === host) return true;
+    const forwardedHost = req.headers["x-forwarded-host"];
+    if (typeof forwardedHost === "string" && forwardedHost !== "") {
+      // Parsed with the origin's scheme so an explicit default port
+      // ("example.com:443") compares equal to the bare hostname.
+      const forwardedUrl = new URL(`${originUrl.protocol}//${forwardedHost}`);
+      if (originUrl.host === forwardedUrl.host) return true;
+    }
     const requestUrl = new URL(`http://${host}`);
     if (originUrl.hostname !== requestUrl.hostname) return false;
     // Accept the configured Web UI port (UMLAUTADAPTARREX_WEBUI_PORT ?? 5007).
